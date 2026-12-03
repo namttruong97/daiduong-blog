@@ -1,0 +1,990 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { GENRES, type ContentBlock, type Genre, type Post } from '../../content/posts';
+import type { SiteContent } from '../../content/siteContent';
+import { PixelModal } from '../PixelModal';
+import { BlockEditor } from './BlockEditor';
+import { SiteContentEditor } from './SiteContentEditor';
+
+const TOKEN_KEY = 'daiduong_admin_token';
+
+interface CaptchaState {
+  captcha_id: string;
+  question: string;
+  svg: string;
+}
+
+interface AdminPageProps {
+  siteContent: SiteContent;
+  onSiteContentChanged: (next: SiteContent) => void;
+  onBack: () => void;
+  onPostsChanged: () => void;
+}
+
+function emptyDraft(): Post {
+  return {
+    slug: '',
+    game: '',
+    title: '',
+    excerpt: '',
+    image: '',
+    imageAlt: '',
+    photos: 1,
+    score: 8.5,
+    players: '2–4 người',
+    duration: '45–60p',
+    complexity: '2.5 / 5 · Trung bình',
+    playsCount: '3 ván',
+    readMinutes: 5,
+    date: new Date().toISOString().slice(0, 10),
+    tags: ['Eurogame'],
+    blocks: [
+      { id: 'init-1', type: 'heading', text: 'Cảm nhận đầu tiên' },
+      { id: 'init-2', type: 'paragraph', text: '' },
+    ],
+    pros: [''],
+    cons: [''],
+    verdict: '',
+    featured: false,
+    published: true,
+  };
+}
+
+export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsChanged }: AdminPageProps) {
+  const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || '');
+  const [authChecked, setAuthChecked] = useState(false);
+  const [tab, setTab] = useState<'posts' | 'site' | 'trash'>('posts');
+
+  // Login form
+  const [passcode, setPasscode] = useState('');
+  const [captcha, setCaptcha] = useState<CaptchaState | null>(null);
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  // Dashboard state
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [trashPosts, setTrashPosts] = useState<Post[]>([]);
+  const [draft, setDraft] = useState<Post>(() => emptyDraft());
+  const [prosText, setProsText] = useState('');
+  const [consText, setConsText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<Post | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // BoardGameGeek URL auto-fill
+  const [bggUrl, setBggUrl] = useState('');
+  const [bggLoading, setBggLoading] = useState(false);
+  const [showBggToken, setShowBggToken] = useState(false);
+  const [bggTokenInput, setBggTokenInput] = useState('');
+  const [bggTokenSaving, setBggTokenSaving] = useState(false);
+
+  const loadCaptcha = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/captcha');
+      if (res.ok) {
+        const data = (await res.json()) as CaptchaState;
+        setCaptcha(data);
+        setCaptchaAnswer('');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const loadAdminPosts = useCallback(async (authToken: string) => {
+    const [postsRes, trashRes] = await Promise.all([
+      fetch('/api/admin/posts', { headers: { Authorization: `Bearer ${authToken}` } }),
+      fetch('/api/admin/trash', { headers: { Authorization: `Bearer ${authToken}` } }),
+    ]);
+    if (postsRes.status === 401 || trashRes.status === 401) {
+      localStorage.removeItem(TOKEN_KEY);
+      setToken('');
+      return;
+    }
+    if (postsRes.ok) {
+      setPosts((await postsRes.json()) as Post[]);
+    }
+    if (trashRes.ok) {
+      setTrashPosts((await trashRes.json()) as Post[]);
+    }
+  }, []);
+
+  useEffect(() => {
+    const verify = async () => {
+      if (!token) {
+        setAuthChecked(true);
+        void loadCaptcha();
+        return;
+      }
+      try {
+        const res = await fetch('/api/admin/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          await loadAdminPosts(token);
+        } else {
+          localStorage.removeItem(TOKEN_KEY);
+          setToken('');
+          void loadCaptcha();
+        }
+      } catch {
+        // ignore
+      } finally {
+        setAuthChecked(true);
+      }
+    };
+    void verify();
+  }, [token, loadCaptcha, loadAdminPosts]);
+
+  const selectPost = (post: Post) => {
+    setDraft({
+      ...post,
+      blocks: post.blocks && post.blocks.length > 0 ? post.blocks : [],
+    });
+    setProsText((post.pros ?? []).join('\n'));
+    setConsText((post.cons ?? []).join('\n'));
+    setStatusMsg(null);
+  };
+
+  const startNew = () => {
+    const next = emptyDraft();
+    setDraft(next);
+    setProsText('');
+    setConsText('');
+    setStatusMsg(null);
+  };
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!captcha) return;
+    setLoginError(null);
+    setLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          passcode,
+          captcha_id: captcha.captcha_id,
+          captcha_answer: captchaAnswer,
+        }),
+      });
+      const data = (await res.json()) as { token?: string; detail?: string };
+      if (!res.ok || !data.token) {
+        setLoginError(data.detail || 'Đăng nhập thất bại.');
+        void loadCaptcha();
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, data.token);
+      setToken(data.token);
+      setPasscode('');
+      await loadAdminPosts(data.token);
+    } catch {
+      setLoginError('Không thể kết nối máy chủ.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    if (token) {
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
+    localStorage.removeItem(TOKEN_KEY);
+    setToken('');
+    void loadCaptcha();
+  };
+
+  const uploadImageFile = async (file: File): Promise<string> => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const data = (await res.json()) as { url?: string; detail?: string };
+    if (!res.ok || !data.url) {
+      throw new Error(data.detail || 'Tải ảnh thất bại.');
+    }
+    return data.url;
+  };
+
+  const handleBggLookup = async () => {
+    if (!bggUrl.trim()) return;
+    setBggLoading(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/admin/bgg/lookup?url=${encodeURIComponent(bggUrl.trim())}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = (await res.json()) as {
+        name?: string;
+        players?: string;
+        duration?: string;
+        complexity?: string;
+        score?: number;
+        image_url?: string;
+        description?: string;
+        tags?: Genre[];
+        detail?: string;
+      };
+      if (!res.ok) {
+        if (res.status === 400 || res.status === 401) {
+          setShowBggToken(true);
+        }
+        setStatusMsg({ ok: false, text: data.detail || 'Không lấy được thông tin từ BoardGameGeek.' });
+        return;
+      }
+      setDraft((d) => ({
+        ...d,
+        game: data.name || d.game,
+        players: data.players || d.players,
+        duration: data.duration || d.duration,
+        complexity: data.complexity || d.complexity,
+        score: typeof data.score === 'number' ? data.score : d.score,
+        image: d.image || data.image_url || '',
+        excerpt: d.excerpt || data.description || '',
+        tags: data.tags && data.tags.length > 0 ? data.tags : d.tags,
+      }));
+      setStatusMsg({ ok: true, text: `Đã lấy thông tin "${data.name}" từ BoardGameGeek!` });
+    } catch {
+      setStatusMsg({ ok: false, text: 'Lỗi kết nối khi truy vấn BoardGameGeek.' });
+    } finally {
+      setBggLoading(false);
+    }
+  };
+
+  const handleSaveBggToken = async () => {
+    if (!bggTokenInput.trim()) return;
+    setBggTokenSaving(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch('/api/admin/bgg/token', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ token: bggTokenInput.trim() }),
+      });
+      if (res.ok) {
+        setBggTokenInput('');
+        setShowBggToken(false);
+        setStatusMsg({ ok: true, text: 'Đã lưu BoardGameGeek API Token! Giờ bạn có thể bấm "Lấy info".' });
+      }
+    } finally {
+      setBggTokenSaving(false);
+    }
+  };
+
+  const handleCoverUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setCoverUploading(true);
+    setStatusMsg(null);
+    try {
+      const url = await uploadImageFile(file);
+      setDraft((d) => ({ ...d, image: url }));
+    } catch (err) {
+      setStatusMsg({ ok: false, text: err instanceof Error ? err.message : 'Lỗi tải ảnh bìa.' });
+    } finally {
+      setCoverUploading(false);
+    }
+  };
+
+  const toggleTag = (tag: Genre) => {
+    setDraft((d) => ({
+      ...d,
+      tags: d.tags.includes(tag) ? d.tags.filter((t) => t !== tag) : [...d.tags, tag],
+    }));
+  };
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setStatusMsg(null);
+    try {
+      const payload = {
+        ...draft,
+        pros: prosText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        cons: consText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      };
+      const isEdit = Boolean(draft.id);
+      const url = isEdit ? `/api/admin/posts/${draft.id}` : '/api/admin/posts';
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as Post & { detail?: string };
+      if (!res.ok) {
+        setStatusMsg({ ok: false, text: data.detail || 'Lưu bài viết thất bại.' });
+        return;
+      }
+      selectPost(data);
+      await loadAdminPosts(token);
+      onPostsChanged();
+      setStatusMsg({ ok: true, text: `Đã lưu bài "${data.title}"!` });
+    } catch {
+      setStatusMsg({ ok: false, text: 'Lỗi kết nối khi lưu bài viết.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget?.id) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/posts/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        if (draft.id === deleteTarget.id) startNew();
+        await loadAdminPosts(token);
+        onPostsChanged();
+        setStatusMsg({ ok: true, text: `Đã chuyển "${deleteTarget.title}" vào Thùng rác (lưu 60 ngày).` });
+      }
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
+
+  const handleRestore = async (post: Post) => {
+    if (!post.id) return;
+    const res = await fetch(`/api/admin/trash/${post.id}/restore`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      await loadAdminPosts(token);
+      onPostsChanged();
+      setStatusMsg({ ok: true, text: `Đã khôi phục bài "${post.title}"!` });
+    }
+  };
+
+  const confirmPermanentDelete = async () => {
+    if (!permanentDeleteTarget?.id) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/trash/${permanentDeleteTarget.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        await loadAdminPosts(token);
+      }
+    } finally {
+      setDeleting(false);
+      setPermanentDeleteTarget(null);
+    }
+  };
+
+  if (!authChecked) {
+    return (
+      <main className="checker flex min-h-[70vh] items-center justify-center p-6">
+        <div className="pbox px-6 py-4 font-vt text-2xl text-txt">Đang kiểm tra phiên đăng nhập...</div>
+      </main>
+    );
+  }
+
+  if (!token) {
+    return (
+      <main className="checker flex min-h-[calc(100vh-80px)] items-center justify-center p-4 sm:p-6">
+        <div className="pbox w-full max-w-md overflow-hidden">
+          <div className="flex items-center justify-between border-b-[3px] border-line bg-ink px-5 py-3">
+            <span className="font-px text-[11px] font-bold text-gold">ADMIN GATE · ĐẠI DƯƠNG</span>
+            <button type="button" onClick={onBack} className="font-vt text-xl text-[#8FB4CE] hover:text-white">
+              ◄ Trang chủ
+            </button>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-5 p-6">
+            <div>
+              <h1 className="font-sans text-2xl font-bold text-txt">Đăng nhập viết bài</h1>
+              <p className="mt-1 font-sans text-sm text-txt2">
+                Nhập passcode quản trị và mã captcha để chống spam.
+              </p>
+            </div>
+
+            {loginError && (
+              <div className="border-[3px] border-line bg-berry px-3 py-2 font-sans text-sm font-semibold text-white">
+                {loginError}
+              </div>
+            )}
+
+            <label className="block">
+              <span className="font-vt text-xl text-txt">Passcode quản trị</span>
+              <input
+                type="password"
+                required
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="••••••"
+                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2.5 font-sans text-base text-txt outline-none focus:border-amber"
+              />
+            </label>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-vt text-xl text-txt">Captcha xác thực</span>
+                <button
+                  type="button"
+                  onClick={loadCaptcha}
+                  className="font-vt text-lg text-sky hover:underline"
+                >
+                  ↻ Đổi mã
+                </button>
+              </div>
+              <div className="mt-1.5 flex items-center gap-3">
+                {captcha ? (
+                  <img
+                    src={`data:image/svg+xml;utf8,${encodeURIComponent(captcha.svg)}`}
+                    alt={captcha.question}
+                    className="h-12 w-44 shrink-0 border-[3px] border-line bg-ink"
+                  />
+                ) : (
+                  <div className="h-12 w-44 border-[3px] border-line bg-paper2" />
+                )}
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  value={captchaAnswer}
+                  onChange={(e) => setCaptchaAnswer(e.target.value)}
+                  placeholder="Kết quả"
+                  className="w-full border-[3px] border-line bg-paper2 px-3 py-2.5 font-sans text-base font-bold text-txt outline-none focus:border-amber"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="pbtn w-full bg-amber py-3 font-vt text-2xl text-white disabled:opacity-60"
+            >
+              {loggingIn ? 'Đang xác thực...' : '► Mở khóa phòng viết'}
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="checker min-h-[calc(100vh-80px)] pb-20 pt-8">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={onBack} className="pbtn bg-paper px-4 py-2 font-vt text-2xl text-txt">
+              ◄ Xem blog
+            </button>
+            <span className="pbox bg-ink px-3 py-2 font-px text-[10px] font-bold text-gold">
+              ADMIN STUDIO · ĐẠI DƯƠNG BOARDGAME
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setTab('posts')}
+              className={`pbtn px-4 py-2 font-vt text-2xl ${tab === 'posts' ? 'bg-amber text-white' : 'bg-paper text-txt'}`}
+            >
+              Bài viết review
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('site')}
+              className={`pbtn px-4 py-2 font-vt text-2xl ${tab === 'site' ? 'bg-amber text-white' : 'bg-paper text-txt'}`}
+            >
+              Nội dung trang &amp; Giới thiệu
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('trash')}
+              className={`pbtn px-4 py-2 font-vt text-2xl ${tab === 'trash' ? 'bg-berry text-white' : 'bg-paper text-txt'}`}
+            >
+              Thùng rác ({trashPosts.length})
+            </button>
+            {tab === 'posts' && (
+              <button type="button" onClick={startNew} className="pbtn bg-moss px-4 py-2 font-vt text-2xl text-white">
+                + Viết bài mới
+              </button>
+            )}
+            <button type="button" onClick={handleLogout} className="pbtn bg-paper px-4 py-2 font-vt text-2xl text-txt">
+              Đăng xuất
+            </button>
+          </div>
+        </div>
+
+        {tab === 'site' ? (
+          <SiteContentEditor
+            token={token}
+            initialContent={siteContent}
+            onSaved={onSiteContentChanged}
+            onUploadFile={uploadImageFile}
+          />
+        ) : tab === 'trash' ? (
+          <section className="pbox p-5 sm:p-7">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-line pb-4">
+              <div>
+                <h1 className="font-sans text-2xl font-bold text-txt">Thùng rác (Lưu trữ 60 ngày)</h1>
+                <p className="mt-1 font-sans text-sm text-txt2">
+                  Các bài viết đã xóa sẽ nằm ở đây trong 60 ngày trước khi tự động bị xóa vĩnh viễn.
+                </p>
+              </div>
+              <span className="pbox bg-paper2 px-3 py-1.5 font-vt text-xl text-txt">
+                {trashPosts.length} bài trong thùng rác
+              </span>
+            </div>
+
+            {trashPosts.length === 0 ? (
+              <div className="border-[3px] border-dotted border-dot px-6 py-12 text-center">
+                <p className="font-px text-xs text-sky">EMPTY TRASH</p>
+                <p className="mt-2 font-vt text-2xl text-txt2">Thùng rác đang trống.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {trashPosts.map((p) => (
+                  <div
+                    key={p.id ?? p.slug}
+                    className="flex flex-col justify-between gap-4 border-[3px] border-line bg-paper2 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-vt text-xl text-amber">▸ {p.game}</span>
+                        <span className="border-[2px] border-line bg-gold px-2 py-0.5 font-px text-[9px] font-bold text-ink">
+                          Còn {p.daysRemaining ?? 60} ngày
+                        </span>
+                      </div>
+                      <h2 className="mt-1 font-sans text-base font-bold text-txt">{p.title}</h2>
+                      {p.deletedAt && (
+                        <p className="mt-1 font-vt text-lg text-txt2">Đã xóa ngày: {p.deletedAt.slice(0, 10)}</p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRestore(p)}
+                        className="pbtn bg-moss px-4 py-2 font-vt text-xl text-white"
+                      >
+                        ↺ Khôi phục
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPermanentDeleteTarget(p)}
+                        className="pbtn bg-berry px-4 py-2 font-vt text-xl text-white"
+                      >
+                        ✕ Xóa vĩnh viễn
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : (
+        <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+          {/* Post list sidebar */}
+          <aside className="pbox p-4">
+            <p className="font-px text-[10px] font-bold text-sky">DANH SÁCH BÀI ({posts.length})</p>
+            <div className="mt-4 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
+              {posts.map((p) => {
+                const active = draft.id === p.id;
+                return (
+                  <div
+                    key={p.id ?? p.slug}
+                    className={`border-[3px] border-line p-3 ${active ? 'bg-paper2 shadow-[3px_3px_0_var(--shadow)]' : 'bg-paper'}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <button type="button" onClick={() => selectPost(p)} className="min-w-0 flex-1 text-left">
+                        <p className="font-vt text-lg leading-none text-amber">
+                          {p.featured ? '★ ' : ''}
+                          {p.game}
+                          {!p.published ? ' (Nháp)' : ''}
+                        </p>
+                        <p className="mt-1 line-clamp-2 font-sans text-sm font-bold text-txt">{p.title}</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(p)}
+                        className="px-1.5 py-0.5 font-vt text-lg text-berry hover:underline"
+                        title="Xóa bài"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Post & Block Editor */}
+          <form onSubmit={handleSave} className="pbox p-5 sm:p-7">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-line pb-4">
+              <h1 className="font-sans text-2xl font-bold text-txt">
+                {draft.id ? `Chỉnh sửa: ${draft.game}` : 'Viết bài review mới'}
+              </h1>
+              {draft.id && draft.slug && (
+                <a
+                  href={`#${draft.slug}`}
+                  className="pbtn bg-sky px-3.5 py-2 font-vt text-xl text-white"
+                >
+                  Xem bài viết ►
+                </a>
+              )}
+            </div>
+
+            {statusMsg && (
+              <div
+                className={`mb-5 border-[3px] border-line px-4 py-3 font-sans text-sm font-semibold text-white ${
+                  statusMsg.ok ? 'bg-moss' : 'bg-berry'
+                }`}
+              >
+                {statusMsg.text}
+              </div>
+            )}
+
+            {/* BoardGameGeek Auto-Fill */}
+            <div className="mb-5 border-[3px] border-line bg-paper2 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-px text-[10px] font-bold text-sky">
+                  <i className="fa-solid fa-dice mr-1.5" />
+                  LẤY INFO TỰ ĐỘNG TỪ BOARDGAMEGEEK
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowBggToken((v) => !v)}
+                  className="font-vt text-lg text-txt2 hover:text-amber"
+                >
+                  ⚙ {showBggToken ? 'Ẩn BGG Token' : 'Cài đặt BGG Token'}
+                </button>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <input
+                  type="url"
+                  value={bggUrl}
+                  onChange={(e) => setBggUrl(e.target.value)}
+                  placeholder="Dán URL BoardGameGeek (VD: https://boardgamegeek.com/boardgame/224517/brass-birmingham)"
+                  className="min-w-[240px] flex-1 border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                />
+                <button
+                  type="button"
+                  disabled={bggLoading || !bggUrl.trim()}
+                  onClick={handleBggLookup}
+                  className="pbtn bg-sky px-4 py-2 font-vt text-xl text-white disabled:opacity-50"
+                >
+                  {bggLoading ? 'Đang lấy...' : 'Lấy info'}
+                </button>
+              </div>
+              {showBggToken && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t-[2px] border-dotted border-dot pt-3">
+                  <input
+                    type="password"
+                    value={bggTokenInput}
+                    onChange={(e) => setBggTokenInput(e.target.value)}
+                    placeholder="Nhập BGG API Bearer Token..."
+                    className="min-w-[220px] flex-1 border-[3px] border-line bg-paper px-3 py-1.5 font-sans text-sm text-txt outline-none focus:border-amber"
+                  />
+                  <button
+                    type="button"
+                    disabled={bggTokenSaving || !bggTokenInput.trim()}
+                    onClick={handleSaveBggToken}
+                    className="pbtn bg-amber px-3.5 py-1.5 font-vt text-xl text-white disabled:opacity-50"
+                  >
+                    {bggTokenSaving ? 'Đang lưu...' : 'Lưu Token'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Tên boardgame *</span>
+                <input
+                  type="text"
+                  required
+                  value={draft.game}
+                  onChange={(e) => setDraft((d) => ({ ...d, game: e.target.value }))}
+                  placeholder="VD: Brass: Birmingham"
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Ngày đăng</span>
+                <input
+                  type="date"
+                  value={draft.date}
+                  onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+            </div>
+
+            <label className="mt-4 block">
+              <span className="font-vt text-xl text-txt">Tiêu đề bài review *</span>
+              <input
+                type="text"
+                required
+                value={draft.title}
+                onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+                placeholder="VD: Brass Birmingham: 3 tiếng cân não giữa cuộc cách mạng công nghiệp"
+                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base font-bold text-txt outline-none focus:border-amber"
+              />
+            </label>
+
+            <label className="mt-4 block">
+              <span className="font-vt text-xl text-txt">Tóm tắt ngắn (hiển thị trên card trang chủ)</span>
+              <textarea
+                rows={2}
+                value={draft.excerpt}
+                onChange={(e) => setDraft((d) => ({ ...d, excerpt: e.target.value }))}
+                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+              />
+            </label>
+
+            {/* Cover Image */}
+            <div className="mt-4 border-[3px] border-line bg-paper2 p-4">
+              <span className="font-vt text-xl text-txt">Ảnh bìa bài review</span>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <label className="pbtn inline-flex cursor-pointer items-center gap-2 bg-sky px-3.5 py-2 font-vt text-xl text-white">
+                  <i className="fa-solid fa-camera text-xs" />
+                  {coverUploading ? 'Đang tải...' : 'Tải ảnh bìa'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+                  />
+                </label>
+                <input
+                  type="text"
+                  value={draft.image}
+                  onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))}
+                  placeholder="Hoặc dán URL ảnh bìa..."
+                  className="min-w-[220px] flex-1 border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                />
+              </div>
+              {draft.image && (
+                <img
+                  src={draft.image}
+                  alt="Cover preview"
+                  className="mt-3 max-h-52 w-full border-[3px] border-line bg-ink object-cover"
+                />
+              )}
+            </div>
+
+            {/* Metadata */}
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Điểm (0 - 10)</span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value={draft.score}
+                  onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Số người chơi</span>
+                <input
+                  type="text"
+                  value={draft.players}
+                  onChange={(e) => setDraft((d) => ({ ...d, players: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Thời lượng</span>
+                <input
+                  type="text"
+                  value={draft.duration}
+                  onChange={(e) => setDraft((d) => ({ ...d, duration: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Độ nặng</span>
+                <input
+                  type="text"
+                  value={draft.complexity ?? ''}
+                  onChange={(e) => setDraft((d) => ({ ...d, complexity: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Số ván đã chơi</span>
+                <input
+                  type="text"
+                  value={draft.playsCount ?? ''}
+                  onChange={(e) => setDraft((d) => ({ ...d, playsCount: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Phút đọc</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value={draft.readMinutes ?? 5}
+                  onChange={(e) => setDraft((d) => ({ ...d, readMinutes: Number(e.target.value) }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                />
+              </label>
+            </div>
+
+            {/* Tags */}
+            <div className="mt-4">
+              <span className="font-vt text-xl text-txt">Thể loại</span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {GENRES.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => toggleTag(g)}
+                    className={`chip ${draft.tags.includes(g) ? 'is-on' : ''}`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Flags */}
+            <div className="mt-4 flex flex-wrap gap-6">
+              <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
+                <input
+                  type="checkbox"
+                  checked={draft.published ?? true}
+                  onChange={(e) => setDraft((d) => ({ ...d, published: e.target.checked }))}
+                  className="h-4 w-4 accent-amber"
+                />
+                Xuất bản công khai
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
+                <input
+                  type="checkbox"
+                  checked={draft.featured ?? false}
+                  onChange={(e) => setDraft((d) => ({ ...d, featured: e.target.checked }))}
+                  className="h-4 w-4 accent-amber"
+                />
+                Đặt làm bài nổi bật (Featured Review)
+              </label>
+            </div>
+
+            {/* Interleaved Block Editor */}
+            <div className="mt-8 border-t-[3px] border-line pt-6">
+              <p className="font-px text-[11px] font-bold text-amber">NỘI DUNG BÀI REVIEW (CHÈN ẢNH GIỮA CÁC ĐOẠN VĂN)</p>
+              <p className="mt-1 font-sans text-sm text-txt2">
+                Bấm <strong>+ Chèn ảnh</strong> hoặc <strong>+ Đoạn văn</strong> ngay tại vị trí bạn muốn thêm giữa các block.
+              </p>
+              <div className="mt-4">
+                <BlockEditor
+                  blocks={draft.blocks ?? []}
+                  onChange={(blocks: ContentBlock[]) => setDraft((d) => ({ ...d, blocks }))}
+                  onUploadFile={uploadImageFile}
+                />
+              </div>
+            </div>
+
+            {/* Pros / Cons / Verdict */}
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <label className="block">
+                <span className="font-vt text-xl text-moss">▲ Điểm cộng (mỗi dòng 1 ý)</span>
+                <textarea
+                  rows={3}
+                  value={prosText}
+                  onChange={(e) => setProsText(e.target.value)}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                />
+              </label>
+              <label className="block">
+                <span className="font-vt text-xl text-berry">▼ Cần cân nhắc (mỗi dòng 1 ý)</span>
+                <textarea
+                  rows={3}
+                  value={consText}
+                  onChange={(e) => setConsText(e.target.value)}
+                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                />
+              </label>
+            </div>
+
+            <label className="mt-4 block">
+              <span className="font-vt text-xl text-txt">★ Kết luận của Đại Dương</span>
+              <textarea
+                rows={2}
+                value={draft.verdict ?? ''}
+                onChange={(e) => setDraft((d) => ({ ...d, verdict: e.target.value }))}
+                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+              />
+            </label>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-3 border-t-[3px] border-line pt-5">
+              <button
+                type="submit"
+                disabled={saving}
+                className="pbtn bg-amber px-7 py-3 font-vt text-2xl text-white disabled:opacity-60"
+              >
+                {saving ? 'Đang lưu...' : '✓ Lưu bài review'}
+              </button>
+            </div>
+          </form>
+        </div>
+        )}
+      </div>
+
+      <PixelModal
+        open={Boolean(deleteTarget)}
+        title="⚠ CHUYỂN VÀO THÙNG RÁC"
+        message={
+          deleteTarget
+            ? `Bài viết "${deleteTarget.title}" sẽ được chuyển vào Thùng rác và lưu giữ trong 60 ngày trước khi tự động xóa vĩnh viễn.`
+            : ''
+        }
+        confirmLabel="Chuyển vào thùng rác"
+        cancelLabel="Giữ lại"
+        danger
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <PixelModal
+        open={Boolean(permanentDeleteTarget)}
+        title="⚠ XÓA VĨNH VIỄN"
+        message={
+          permanentDeleteTarget
+            ? `Bạn có chắc muốn xóa vĩnh viễn "${permanentDeleteTarget.title}"? Dữ liệu sẽ mất hoàn toàn và không thể khôi phục.`
+            : ''
+        }
+        confirmLabel="Xóa vĩnh viễn"
+        cancelLabel="Hủy"
+        danger
+        busy={deleting}
+        onConfirm={confirmPermanentDelete}
+        onCancel={() => setPermanentDeleteTarget(null)}
+      />
+    </main>
+  );
+}
