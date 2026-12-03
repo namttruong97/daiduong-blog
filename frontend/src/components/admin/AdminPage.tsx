@@ -912,37 +912,43 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               </div>
             </section>
 
-            {/* Pros / Cons / Verdict */}
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
-              <label className="block">
-                <span className="font-vt text-xl text-moss">▲ Điểm cộng (mỗi dòng 1 ý)</span>
-                <textarea
-                  rows={3}
-                  value={prosText}
-                  onChange={(e) => setProsText(e.target.value)}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
-                />
-              </label>
-              <label className="block">
-                <span className="font-vt text-xl text-berry">▼ Cần cân nhắc (mỗi dòng 1 ý)</span>
-                <textarea
-                  rows={3}
-                  value={consText}
-                  onChange={(e) => setConsText(e.target.value)}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
-                />
-              </label>
-            </div>
+            {/* PHẦN 3: Kết luận */}
+            <section className="mt-6 space-y-4 border-[3px] border-line bg-paper2 p-4 sm:p-5">
+              <p className="border-b-[2px] border-dotted border-dot pb-3 font-px text-[10px] font-bold text-moss">
+                3. KẾT LUẬN
+              </p>
 
-            <label className="mt-4 block">
-              <span className="font-vt text-xl text-txt">★ Kết luận của Đại Dương</span>
-              <textarea
-                rows={2}
-                value={draft.verdict ?? ''}
-                onChange={(e) => setDraft((d) => ({ ...d, verdict: e.target.value }))}
-                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
-              />
-            </label>
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="block">
+                  <span className="font-vt text-xl text-moss">▲ Điểm cộng (mỗi dòng 1 ý)</span>
+                  <textarea
+                    rows={3}
+                    value={prosText}
+                    onChange={(e) => setProsText(e.target.value)}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-vt text-xl text-berry">▼ Cần cân nhắc (mỗi dòng 1 ý)</span>
+                  <textarea
+                    rows={3}
+                    value={consText}
+                    onChange={(e) => setConsText(e.target.value)}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                  />
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="font-vt text-xl text-txt">★ Kết luận của Đại Dương</span>
+                <textarea
+                  rows={2}
+                  value={draft.verdict ?? ''}
+                  onChange={(e) => setDraft((d) => ({ ...d, verdict: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                />
+              </label>
+            </section>
 
             <div className="mt-6 flex flex-wrap justify-end gap-3 border-t-[3px] border-line pt-5">
               <button
