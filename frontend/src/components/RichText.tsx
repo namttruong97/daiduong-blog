@@ -8,110 +8,44 @@ export interface PixelIconDef {
 
 export const PIXEL_ICONS: PixelIconDef[] = [
   {
-    id: 'dice',
-    label: 'Xúc xắc',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="1" y="1" width="10" height="10" fill="#f4fbfe" stroke="#0b2239" strokeWidth="1" />
-        <rect x="3" y="3" width="2" height="2" fill="#0b2239" />
-        <rect x="7" y="3" width="2" height="2" fill="#0b2239" />
-        <rect x="5" y="5" width="2" height="2" fill="#f06543" />
-        <rect x="3" y="7" width="2" height="2" fill="#0b2239" />
-        <rect x="7" y="7" width="2" height="2" fill="#0b2239" />
-      </svg>
-    ),
-  },
-  {
     id: 'heart',
     label: 'Tim',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="2" y="2" width="3" height="2" fill="#e11d48" />
-        <rect x="7" y="2" width="3" height="2" fill="#e11d48" />
-        <rect x="1" y="3" width="10" height="3" fill="#e11d48" />
-        <rect x="2" y="6" width="8" height="2" fill="#e11d48" />
-        <rect x="4" y="8" width="4" height="2" fill="#e11d48" />
-        <rect x="5" y="10" width="2" height="1" fill="#e11d48" />
-      </svg>
-    ),
+    render: () => <i className="fa-solid fa-heart text-[15px] leading-none text-[#e11d48]" aria-hidden="true" />,
   },
   {
     id: 'star',
     label: 'Sao',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="5" y="1" width="2" height="2" fill="#f5b841" />
-        <rect x="1" y="4" width="10" height="2" fill="#f5b841" />
-        <rect x="3" y="6" width="6" height="2" fill="#f5b841" />
-        <rect x="2" y="8" width="3" height="2" fill="#f5b841" />
-        <rect x="7" y="8" width="3" height="2" fill="#f5b841" />
-      </svg>
-    ),
+    render: () => <i className="fa-solid fa-star text-[15px] leading-none text-[#f5b841]" aria-hidden="true" />,
   },
   {
     id: 'trophy',
     label: 'Cúp',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="2" y="1" width="8" height="5" fill="#f5b841" />
-        <rect x="1" y="2" width="1" height="3" fill="#e07a2e" />
-        <rect x="10" y="2" width="1" height="3" fill="#e07a2e" />
-        <rect x="4" y="6" width="4" height="2" fill="#e07a2e" />
-        <rect x="5" y="8" width="2" height="2" fill="#f5b841" />
-        <rect x="3" y="10" width="6" height="1" fill="#0b2239" />
-      </svg>
-    ),
-  },
-  {
-    id: 'wave',
-    label: 'Sóng biển',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="1" y="5" width="3" height="2" fill="#0284c7" />
-        <rect x="3" y="3" width="4" height="2" fill="#22d3ee" />
-        <rect x="6" y="5" width="3" height="2" fill="#0284c7" />
-        <rect x="8" y="3" width="3" height="2" fill="#22d3ee" />
-        <rect x="1" y="7" width="10" height="3" fill="#0284c7" />
-      </svg>
-    ),
-  },
-  {
-    id: 'gem',
-    label: 'Ngọc',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="3" y="2" width="6" height="2" fill="#22d3ee" />
-        <rect x="1" y="4" width="10" height="2" fill="#0d9488" />
-        <rect x="3" y="6" width="6" height="2" fill="#14b8a6" />
-        <rect x="5" y="8" width="2" height="2" fill="#0284c7" />
-      </svg>
-    ),
+    render: () => <i className="fa-solid fa-trophy text-[15px] leading-none text-[#f5b841]" aria-hidden="true" />,
   },
   {
     id: 'fire',
     label: 'Lửa',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="5" y="1" width="2" height="2" fill="#f5b841" />
-        <rect x="4" y="3" width="4" height="3" fill="#f06543" />
-        <rect x="2" y="5" width="8" height="4" fill="#e11d48" />
-        <rect x="4" y="7" width="4" height="3" fill="#f5b841" />
-        <rect x="3" y="9" width="6" height="2" fill="#f06543" />
-      </svg>
-    ),
+    render: () => <i className="fa-solid fa-fire text-[15px] leading-none text-[#f06543]" aria-hidden="true" />,
   },
   {
-    id: 'shield',
-    label: 'Khiên',
-    render: () => (
-      <svg viewBox="0 0 12 12" className="inline-block h-4 w-4 align-[-2px]" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="2" y="1" width="8" height="6" fill="#0284c7" />
-        <rect x="3" y="7" width="6" height="2" fill="#0284c7" />
-        <rect x="5" y="9" width="2" height="2" fill="#0284c7" />
-        <rect x="5" y="2" width="2" height="6" fill="#f5b841" />
-        <rect x="3" y="4" width="6" height="2" fill="#f5b841" />
-      </svg>
-    ),
+    id: 'like',
+    label: 'Thích',
+    render: () => <i className="fa-solid fa-thumbs-up text-[15px] leading-none text-[#0284c7]" aria-hidden="true" />,
+  },
+  {
+    id: 'cross',
+    label: 'Dấu X đỏ',
+    render: () => <i className="fa-solid fa-xmark text-[16px] leading-none text-[#e11d48]" aria-hidden="true" />,
+  },
+  {
+    id: 'smile',
+    label: 'Mặt cười',
+    render: () => <i className="fa-solid fa-face-smile text-[15px] leading-none text-[#f5b841]" aria-hidden="true" />,
+  },
+  {
+    id: 'cry',
+    label: 'Mặt khóc',
+    render: () => <i className="fa-solid fa-face-sad-cry text-[15px] leading-none text-[#0284c7]" aria-hidden="true" />,
   },
 ];
 

@@ -509,6 +509,33 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
     );
   }
 
+  const hasParagraph = (draft.blocks ?? []).some(
+    (b) => b.type === 'paragraph' && (b.text ?? '').trim().length > 0,
+  );
+  const hasEmptyImage = (draft.blocks ?? []).some(
+    (b) => b.type === 'image' && !(b.url ?? '').trim(),
+  );
+  const isPostComplete = Boolean(
+    draft.game.trim() &&
+      Number.isFinite(draft.score) &&
+      draft.players.trim() &&
+      draft.duration.trim() &&
+      (draft.complexity ?? '').trim() &&
+      (draft.playsCount ?? '').trim() &&
+      Number.isFinite(draft.readMinutes ?? 0) &&
+      (draft.readMinutes ?? 0) >= 1 &&
+      draft.tags.length > 0 &&
+      draft.image.trim() &&
+      draft.title.trim() &&
+      draft.date.trim() &&
+      draft.excerpt.trim() &&
+      hasParagraph &&
+      !hasEmptyImage &&
+      linesOf(prosText).length > 0 &&
+      linesOf(consText).length > 0 &&
+      (draft.verdict ?? '').trim(),
+  );
+
   return (
     <main className="checker min-h-[calc(100vh-80px)] pb-20 pt-8">
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
@@ -990,7 +1017,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               </div>
 
               <div className="border-t-[2px] border-dotted border-dot pt-4">
-                <p className="font-vt text-xl text-txt">Các block nội dung (chèn ảnh vào giữa đoạn văn)</p>
+                <p className="font-vt text-xl text-txt">Nội dung bài viết (mỗi mục gồm tiêu đề, nhiều đoạn văn &amp; hình ảnh)</p>
                 <div className="mt-2">
                   <BlockEditor
                     blocks={draft.blocks ?? []}
@@ -1031,10 +1058,10 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               <label className="block">
                 <span className="font-vt text-xl text-txt">★ Kết luận của Đại Dương</span>
                 <textarea
-                  rows={2}
+                  rows={5}
                   value={draft.verdict ?? ''}
                   onChange={(e) => setDraft((d) => ({ ...d, verdict: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                  className="mt-1 min-h-[132px] w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
                 />
               </label>
             </section>
@@ -1042,8 +1069,8 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
             <div className="mt-6 flex flex-wrap justify-end gap-3 border-t-[3px] border-line pt-5">
               <button
                 type="submit"
-                disabled={saving}
-                className="pbtn bg-amber px-7 py-3 font-vt text-2xl text-white disabled:opacity-60"
+                disabled={saving || !isPostComplete}
+                className="pbtn bg-amber px-7 py-3 font-vt text-2xl text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving ? 'Đang lưu...' : '✓ Lưu bài review'}
               </button>
@@ -1063,14 +1090,38 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                 />
                 Xuất bản công khai
               </label>
-              <button
-                type="submit"
-                form="admin-post-form"
-                disabled={saving}
-                className="pbtn w-full bg-amber px-4 py-2.5 font-vt text-2xl text-white disabled:opacity-60"
-              >
-                {saving ? 'Đang lưu...' : '✓ Lưu bài viết'}
-              </button>
+              <div className="space-y-1.5">
+                <button
+                  type="submit"
+                  form="admin-post-form"
+                  disabled={saving || !isPostComplete}
+                  className="pbtn w-full bg-amber px-4 py-2.5 font-vt text-2xl text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {saving ? 'Đang lưu...' : '✓ Lưu bài viết'}
+                </button>
+                {!isPostComplete && (
+                  <p className="font-sans text-xs text-berry">
+                    Điền đầy đủ các trường để bật nút lưu.
+                  </p>
+                )}
+              </div>
+              {(() => {
+                const saved = Boolean(draft.id && draft.slug);
+                const slug = saved ? draft.slug : DRAFT_PREVIEW_SLUG;
+                return (
+                  <a
+                    href={`#${slug}`}
+                    onClick={(e) => {
+                      if (saved && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) return;
+                      e.preventDefault();
+                      previewFromAdmin(slug, draftForPreview(draft, slug, prosText, consText));
+                    }}
+                    className="pbtn block w-full bg-sky px-4 py-2 text-center font-vt text-xl text-white"
+                  >
+                    {saved ? 'Xem bài viết ►' : 'Xem trước ►'}
+                  </a>
+                );
+              })()}
             </div>
           </aside>
         </div>

@@ -133,6 +133,7 @@ export function PostDetail({
             <div className="mt-8 space-y-6">
               {detail.blocks.map((block) => {
                 if (block.type === 'heading') {
+                  if (!block.text?.trim()) return null;
                   return (
                     <h2
                       key={block.id}
@@ -172,43 +173,6 @@ export function PostDetail({
                 );
               })}
             </div>
-
-            {/* Attached Photo Gallery */}
-            <section className="mt-10 border-t-[3px] border-dotted border-dot pt-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-px text-[10px] font-bold text-sky">ATTACHED GALLERY</p>
-                  <h2 className="mt-1 font-sans text-xl font-bold text-txt sm:text-2xl">
-                    Bộ ảnh thực tế trên bàn ({detail.gallery.length} ảnh)
-                  </h2>
-                </div>
-                <span className="font-vt text-xl text-txt2">Bấm vào ảnh để phóng to ▸</span>
-              </div>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {detail.gallery.map((photo, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setLightboxIndex(idx)}
-                    className="card group overflow-hidden text-left"
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden border-b-[3px] border-line bg-ink">
-                      <img
-                        src={photo.src}
-                        alt={photo.caption}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <span className="photo-badge absolute bottom-2 right-2 text-sm">
-                        <i className="fa-solid fa-expand mr-1 text-[10px]" /> #{idx + 1}
-                      </span>
-                    </div>
-                    <p className="p-3 font-sans text-sm font-medium text-txt">{photo.caption}</p>
-                  </button>
-                ))}
-              </div>
-            </section>
 
             {/* Pros / Cons & Final Verdict */}
             <section className="mt-10 border-t-[3px] border-dotted border-dot pt-8">
