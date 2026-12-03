@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from app import app
+
+
+def _hash_passcode(nonce: str, passcode: str) -> str:
+    return hashlib.sha256(f"{nonce}:{passcode}".encode("utf-8")).hexdigest()
 
 
 def _solve_question(question: str) -> str:
@@ -32,7 +37,7 @@ def test_admin_auth_and_post_blocks(tmp_path: Path, monkeypatch) -> None:
         bad_login = client.post(
             "/api/admin/login",
             json={
-                "passcode": "wrong",
+                "passcode_hash": _hash_passcode(cap["nonce"], "wrong"),
                 "captcha_id": cap["captcha_id"],
                 "captcha_answer": _solve_question(cap["question"]),
             },
@@ -44,7 +49,7 @@ def test_admin_auth_and_post_blocks(tmp_path: Path, monkeypatch) -> None:
         ok_login = client.post(
             "/api/admin/login",
             json={
-                "passcode": "041226",
+                "passcode_hash": _hash_passcode(cap2["nonce"], "041226"),
                 "captcha_id": cap2["captcha_id"],
                 "captcha_answer": _solve_question(cap2["question"]),
             },

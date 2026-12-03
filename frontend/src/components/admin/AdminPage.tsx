@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { GENRES, type ContentBlock, type Genre, type Post } from '../../content/posts';
 import type { SiteContent } from '../../content/siteContent';
+import { sha256Hex } from '../../utils/hash';
 import { PixelModal } from '../PixelModal';
 import { BlockEditor } from './BlockEditor';
 import { SiteContentEditor } from './SiteContentEditor';
@@ -10,6 +11,7 @@ const TOKEN_KEY = 'daiduong_admin_token';
 
 interface CaptchaState {
   captcha_id: string;
+  nonce: string;
   question: string;
   svg: string;
 }
@@ -70,6 +72,12 @@ const linesOf = (text: string) =>
     .split('\n')
     .map((s) => s.trim())
     .filter(Boolean);
+
+const ADMIN_TABS = [
+  { key: 'posts', label: 'Bài viết review', icon: 'fa-solid fa-pen-nib' },
+  { key: 'site', label: 'Nội dung trang & Giới thiệu', icon: 'fa-solid fa-house' },
+  { key: 'trash', label: 'Thùng rác', icon: 'fa-solid fa-trash-can' },
+] as const;
 
 export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsChanged }: AdminPageProps) {
   const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || '');
@@ -186,11 +194,12 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
     setLoginError(null);
     setLoggingIn(true);
     try {
+      const passcode_hash = await sha256Hex(`${captcha.nonce}:${passcode.trim()}`);
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          passcode,
+          passcode_hash,
           captcha_id: captcha.captcha_id,
           captcha_answer: captchaAnswer,
         }),
@@ -503,8 +512,9 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
   return (
     <main className="checker min-h-[calc(100vh-80px)] pb-20 pt-8">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        {/* Row 1: navigation on the left, actions that are always available on the right */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={onBack} className="pbtn bg-paper px-4 py-2 font-vt text-2xl text-txt">
               ◄ Xem blog
             </button>
@@ -515,33 +525,49 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => setTab('posts')}
-              className={`pbtn px-4 py-2 font-vt text-2xl ${tab === 'posts' ? 'bg-amber text-white' : 'bg-paper text-txt'}`}
+              onClick={() => {
+                setTab('posts');
+                startNew();
+              }}
+              className="pbtn bg-moss px-4 py-2 font-vt text-2xl text-white"
             >
-              Bài viết review
+              + Viết bài mới
             </button>
-            <button
-              type="button"
-              onClick={() => setTab('site')}
-              className={`pbtn px-4 py-2 font-vt text-2xl ${tab === 'site' ? 'bg-amber text-white' : 'bg-paper text-txt'}`}
-            >
-              Nội dung trang &amp; Giới thiệu
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('trash')}
-              className={`pbtn px-4 py-2 font-vt text-2xl ${tab === 'trash' ? 'bg-berry text-white' : 'bg-paper text-txt'}`}
-            >
-              Thùng rác ({trashPosts.length})
-            </button>
-            {tab === 'posts' && (
-              <button type="button" onClick={startNew} className="pbtn bg-moss px-4 py-2 font-vt text-2xl text-white">
-                + Viết bài mới
-              </button>
-            )}
             <button type="button" onClick={handleLogout} className="pbtn bg-paper px-4 py-2 font-vt text-2xl text-txt">
               Đăng xuất
             </button>
+          </div>
+        </div>
+
+        {/* Row 2: section tabs — the same set of controls on every tab, so nothing shifts when switching */}
+        <div className="no-scrollbar mb-6 overflow-x-auto pb-1">
+          <div
+            role="tablist"
+            aria-label="Khu vực quản trị"
+            className="inline-flex border-[3px] border-line shadow-[3px_3px_0_var(--shadow)]"
+          >
+            {ADMIN_TABS.map((t, i) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`seg whitespace-nowrap px-4 py-2.5 ${i > 0 ? 'border-l-[3px] border-line' : ''} ${tab === t.key ? 'is-on' : ''}`}
+              >
+                <i className={`${t.icon} mr-2 text-sm`} />
+                {t.label}
+                {t.key === 'trash' && (
+                  <span
+                    className={`ml-2 inline-block min-w-[1.6em] border-2 border-current px-1 text-center text-lg leading-none ${
+                      trashPosts.length > 0 ? 'text-berry' : 'opacity-60'
+                    } ${tab === t.key ? '!text-inherit' : ''}`}
+                  >
+                    {trashPosts.length}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
         </div>
 

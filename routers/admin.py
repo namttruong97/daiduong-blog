@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 import secrets
@@ -22,7 +23,7 @@ _MAX_FAILURES = 5
 _LOCKOUT_SECONDS = 300
 
 _lock = threading.Lock()
-_captchas: dict[str, tuple[str, float]] = {}
+_captchas: dict[str, tuple[str, str, float]] = {}
 _failures: dict[str, list[float]] = {}
 _lockouts: dict[str, float] = {}
 
@@ -39,7 +40,7 @@ def client_ip(request: Request) -> str:
 
 
 def _prune_captchas(now: float) -> None:
-    expired = [cid for cid, (_ans, exp) in _captchas.items() if exp <= now]
+    expired = [cid for cid, (_ans, _nonce, exp) in _captchas.items() if exp <= now]
     for cid in expired:
         _captchas.pop(cid, None)
 
@@ -70,21 +71,23 @@ async def get_captcha() -> dict[str, str]:
     answer = str(a + b if op == "+" else a - b)
     question = f"{a} {op} {b} = ?"
     captcha_id = secrets.token_urlsafe(16)
+    nonce = secrets.token_urlsafe(16)
     now = time.time()
 
     with _lock:
         _prune_captchas(now)
-        _captchas[captcha_id] = (answer, now + _CAPTCHA_TTL_SECONDS)
+        _captchas[captcha_id] = (answer, nonce, now + _CAPTCHA_TTL_SECONDS)
 
     return {
         "captcha_id": captcha_id,
+        "nonce": nonce,
         "question": question,
         "svg": _render_pixel_captcha_svg(question),
     }
 
 
 class LoginPayload(BaseModel):
-    passcode: str
+    passcode_hash: str
     captcha_id: str
     captcha_answer: str
 
@@ -120,13 +123,14 @@ async def admin_login(payload: LoginPayload, request: Request) -> dict[str, str]
             _record_failure(ip, now)
         raise HTTPException(status_code=400, detail="Mã captcha đã hết hạn hoặc không hợp lệ. Vui lòng tải lại captcha.")
 
-    expected_answer, exp = entry
+    expected_answer, nonce, exp = entry
     if exp <= now or payload.captcha_answer.strip() != expected_answer:
         with _lock:
             _record_failure(ip, now)
         raise HTTPException(status_code=400, detail="Kết quả captcha chưa đúng.")
 
-    if not hmac.compare_digest(payload.passcode.strip(), _admin_passcode()):
+    expected_hash = hashlib.sha256(f"{nonce}:{_admin_passcode()}".encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(payload.passcode_hash.strip().lower(), expected_hash):
         with _lock:
             _record_failure(ip, now)
         raise HTTPException(status_code=401, detail="Passcode quản trị không đúng.")
