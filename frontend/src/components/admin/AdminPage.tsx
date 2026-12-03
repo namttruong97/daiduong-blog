@@ -249,7 +249,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
         duration: data.duration || d.duration,
         complexity: data.complexity || d.complexity,
         score: typeof data.score === 'number' ? data.score : d.score,
-        image: d.image || data.image_url || '',
+        image: data.image_url || d.image,
         excerpt: d.excerpt || data.description || '',
         tags: data.tags && data.tags.length > 0 ? data.tags : d.tags,
       }));
@@ -661,12 +661,12 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               </div>
             )}
 
-            {/* BoardGameGeek Auto-Fill */}
-            <div className="mb-5 border-[3px] border-line bg-paper2 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* PHẦN 1: Thông tin Boardgame (BGG + Metadata + Ảnh bìa) */}
+            <section className="space-y-4 border-[3px] border-line bg-paper2 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-[2px] border-dotted border-dot pb-3">
                 <span className="font-px text-[10px] font-bold text-sky">
                   <i className="fa-solid fa-dice mr-1.5" />
-                  LẤY INFO TỰ ĐỘNG TỪ BOARDGAMEGEEK
+                  1. THÔNG TIN BOARDGAME (TỰ ĐỘNG TỪ BGG)
                 </span>
                 <button
                   type="button"
@@ -676,7 +676,8 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                   ⚙ {showBggToken ? 'Ẩn BGG Token' : 'Cài đặt BGG Token'}
                 </button>
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-2">
+
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="url"
                   value={bggUrl}
@@ -693,8 +694,9 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                   {bggLoading ? 'Đang lấy...' : 'Lấy info'}
                 </button>
               </div>
+
               {showBggToken && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t-[2px] border-dotted border-dot pt-3">
+                <div className="flex flex-wrap items-center gap-2 border-t-[2px] border-dotted border-dot pt-3">
                   <input
                     type="password"
                     value={bggTokenInput}
@@ -712,9 +714,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                   </button>
                 </div>
               )}
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="font-vt text-xl text-txt">Tên boardgame *</span>
                 <input
@@ -723,190 +723,194 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                   value={draft.game}
                   onChange={(e) => setDraft((d) => ({ ...d, game: e.target.value }))}
                   placeholder="VD: Brass: Birmingham"
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base font-semibold text-txt outline-none focus:border-amber"
                 />
               </label>
 
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Ngày đăng</span>
-                <input
-                  type="date"
-                  value={draft.date}
-                  onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-            </div>
-
-            <label className="mt-4 block">
-              <span className="font-vt text-xl text-txt">Tiêu đề bài review *</span>
-              <input
-                type="text"
-                required
-                value={draft.title}
-                onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-                placeholder="VD: Brass Birmingham: 3 tiếng cân não giữa cuộc cách mạng công nghiệp"
-                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base font-bold text-txt outline-none focus:border-amber"
-              />
-            </label>
-
-            <label className="mt-4 block">
-              <span className="font-vt text-xl text-txt">Tóm tắt ngắn (hiển thị trên card trang chủ)</span>
-              <textarea
-                rows={2}
-                value={draft.excerpt}
-                onChange={(e) => setDraft((d) => ({ ...d, excerpt: e.target.value }))}
-                className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
-              />
-            </label>
-
-            {/* Cover Image */}
-            <div className="mt-4 border-[3px] border-line bg-paper2 p-4">
-              <span className="font-vt text-xl text-txt">Ảnh bìa bài review</span>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <label className="pbtn inline-flex cursor-pointer items-center gap-2 bg-sky px-3.5 py-2 font-vt text-xl text-white">
-                  <i className="fa-solid fa-camera text-xs" />
-                  {coverUploading ? 'Đang tải...' : 'Tải ảnh bìa'}
+              {/* Metadata */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Điểm (0 - 10)</span>
                   <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="10"
+                    value={draft.score}
+                    onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
                   />
                 </label>
-                <input
-                  type="text"
-                  value={draft.image}
-                  onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))}
-                  placeholder="Hoặc dán URL ảnh bìa..."
-                  className="min-w-[220px] flex-1 border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
-                />
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Số người chơi</span>
+                  <input
+                    type="text"
+                    value={draft.players}
+                    onChange={(e) => setDraft((d) => ({ ...d, players: e.target.value }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Thời lượng</span>
+                  <input
+                    type="text"
+                    value={draft.duration}
+                    onChange={(e) => setDraft((d) => ({ ...d, duration: e.target.value }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Độ nặng</span>
+                  <input
+                    type="text"
+                    value={draft.complexity ?? ''}
+                    onChange={(e) => setDraft((d) => ({ ...d, complexity: e.target.value }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Số ván đã chơi</span>
+                  <input
+                    type="text"
+                    value={draft.playsCount ?? ''}
+                    onChange={(e) => setDraft((d) => ({ ...d, playsCount: e.target.value }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Phút đọc</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="60"
+                    value={draft.readMinutes ?? 5}
+                    onChange={(e) => setDraft((d) => ({ ...d, readMinutes: Number(e.target.value) }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  />
+                </label>
               </div>
-              {draft.image && (
-                <img
-                  src={draft.image}
-                  alt="Cover preview"
-                  className="mt-3 max-h-52 w-full border-[3px] border-line bg-ink object-cover"
-                />
-              )}
-            </div>
 
-            {/* Metadata */}
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Điểm (0 - 10)</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="10"
-                  value={draft.score}
-                  onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Số người chơi</span>
-                <input
-                  type="text"
-                  value={draft.players}
-                  onChange={(e) => setDraft((d) => ({ ...d, players: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Thời lượng</span>
-                <input
-                  type="text"
-                  value={draft.duration}
-                  onChange={(e) => setDraft((d) => ({ ...d, duration: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Độ nặng</span>
-                <input
-                  type="text"
-                  value={draft.complexity ?? ''}
-                  onChange={(e) => setDraft((d) => ({ ...d, complexity: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Số ván đã chơi</span>
-                <input
-                  type="text"
-                  value={draft.playsCount ?? ''}
-                  onChange={(e) => setDraft((d) => ({ ...d, playsCount: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Phút đọc</span>
-                <input
-                  type="number"
-                  min="1"
-                  max="60"
-                  value={draft.readMinutes ?? 5}
-                  onChange={(e) => setDraft((d) => ({ ...d, readMinutes: Number(e.target.value) }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper2 px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
-                />
-              </label>
-            </div>
-
-            {/* Tags */}
-            <div className="mt-4">
-              <span className="font-vt text-xl text-txt">Thể loại</span>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {GENRES.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => toggleTag(g)}
-                    className={`chip ${draft.tags.includes(g) ? 'is-on' : ''}`}
-                  >
-                    {g}
-                  </button>
-                ))}
+              {/* Tags */}
+              <div>
+                <span className="font-vt text-xl text-txt">Thể loại</span>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {GENRES.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => toggleTag(g)}
+                      className={`chip ${draft.tags.includes(g) ? 'is-on' : ''}`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Flags */}
-            <div className="mt-4 flex flex-wrap gap-6">
-              <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
-                <input
-                  type="checkbox"
-                  checked={draft.published ?? true}
-                  onChange={(e) => setDraft((d) => ({ ...d, published: e.target.checked }))}
-                  className="h-4 w-4 accent-amber"
-                />
-                Xuất bản công khai
-              </label>
-              <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
-                <input
-                  type="checkbox"
-                  checked={draft.featured ?? false}
-                  onChange={(e) => setDraft((d) => ({ ...d, featured: e.target.checked }))}
-                  className="h-4 w-4 accent-amber"
-                />
-                Đặt làm bài nổi bật (Featured Review)
-              </label>
-            </div>
+              {/* Cover Image */}
+              <div className="border-t-[2px] border-dotted border-dot pt-3">
+                <span className="font-vt text-xl text-txt">Ảnh bìa bài review</span>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <label className="pbtn inline-flex cursor-pointer items-center gap-2 bg-sky px-3.5 py-2 font-vt text-xl text-white">
+                    <i className="fa-solid fa-camera text-xs" />
+                    {coverUploading ? 'Đang tải...' : 'Tải ảnh bìa'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.image}
+                    onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))}
+                    placeholder="Hoặc dán URL ảnh bìa..."
+                    className="min-w-[220px] flex-1 border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                  />
+                </div>
+                {draft.image && (
+                  <img
+                    src={draft.image}
+                    alt="Cover preview"
+                    className="mt-3 max-h-52 w-full border-[3px] border-line bg-ink object-cover"
+                  />
+                )}
+              </div>
+            </section>
 
-            {/* Interleaved Block Editor */}
-            <div className="mt-8 border-t-[3px] border-line pt-6">
-              <p className="font-px text-[11px] font-bold text-amber">NỘI DUNG BÀI REVIEW (CHÈN ẢNH GIỮA CÁC ĐOẠN VĂN)</p>
-              <p className="mt-1 font-sans text-sm text-txt2">
-                Bấm <strong>+ Chèn ảnh</strong> hoặc <strong>+ Đoạn văn</strong> ngay tại vị trí bạn muốn thêm giữa các block.
+            {/* PHẦN 2: Nội dung bài viết */}
+            <section className="mt-6 space-y-4 border-[3px] border-line bg-paper2 p-4 sm:p-5">
+              <p className="border-b-[2px] border-dotted border-dot pb-3 font-px text-[10px] font-bold text-amber">
+                2. NỘI DUNG BÀI REVIEW
               </p>
-              <div className="mt-4">
-                <BlockEditor
-                  blocks={draft.blocks ?? []}
-                  onChange={(blocks: ContentBlock[]) => setDraft((d) => ({ ...d, blocks }))}
-                  onUploadFile={uploadImageFile}
-                />
+
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Tiêu đề bài review *</span>
+                  <input
+                    type="text"
+                    required
+                    value={draft.title}
+                    onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+                    placeholder="VD: Brass Birmingham: 3 tiếng cân não giữa cuộc cách mạng công nghiệp"
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base font-bold text-txt outline-none focus:border-amber"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="font-vt text-xl text-txt">Ngày đăng</span>
+                  <input
+                    type="date"
+                    value={draft.date}
+                    onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
+                    className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-base text-txt outline-none focus:border-amber"
+                  />
+                </label>
               </div>
-            </div>
+
+              <label className="block">
+                <span className="font-vt text-xl text-txt">Tóm tắt ngắn (hiển thị trên card trang chủ)</span>
+                <textarea
+                  rows={2}
+                  value={draft.excerpt}
+                  onChange={(e) => setDraft((d) => ({ ...d, excerpt: e.target.value }))}
+                  className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                />
+              </label>
+
+              <div className="flex flex-wrap gap-6">
+                <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
+                  <input
+                    type="checkbox"
+                    checked={draft.published ?? true}
+                    onChange={(e) => setDraft((d) => ({ ...d, published: e.target.checked }))}
+                    className="h-4 w-4 accent-amber"
+                  />
+                  Xuất bản công khai
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
+                  <input
+                    type="checkbox"
+                    checked={draft.featured ?? false}
+                    onChange={(e) => setDraft((d) => ({ ...d, featured: e.target.checked }))}
+                    className="h-4 w-4 accent-amber"
+                  />
+                  Đặt làm bài nổi bật (Featured Review)
+                </label>
+              </div>
+
+              <div className="border-t-[2px] border-dotted border-dot pt-4">
+                <p className="font-vt text-xl text-txt">Các block nội dung (chèn ảnh vào giữa đoạn văn)</p>
+                <div className="mt-2">
+                  <BlockEditor
+                    blocks={draft.blocks ?? []}
+                    onChange={(blocks: ContentBlock[]) => setDraft((d) => ({ ...d, blocks }))}
+                    onUploadFile={uploadImageFile}
+                  />
+                </div>
+              </div>
+            </section>
 
             {/* Pros / Cons / Verdict */}
             <div className="mt-6 grid gap-4 md:grid-cols-2">

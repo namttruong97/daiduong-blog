@@ -72,7 +72,7 @@ export function Header({ query, onQueryChange, activeNav = 'home' }: HeaderProps
             aria-label="Chuyển Day / Night"
           >
             <i className={`fa-solid ${night ? 'fa-moon' : 'fa-sun'} text-sm`} />
-            <span className="hidden font-px text-[8px] sm:inline">{night ? 'NIGHT' : 'DAY'}</span>
+            <span className="hidden font-px text-[10px] leading-none [text-shadow:1px_0_0_currentColor] sm:inline">{night ? 'NIGHT' : 'DAY'}</span>
           </button>
           <button
             type="button"
