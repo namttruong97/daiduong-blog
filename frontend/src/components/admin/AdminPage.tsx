@@ -48,7 +48,6 @@ function emptyDraft(): Post {
     pros: [''],
     cons: [''],
     verdict: '',
-    featured: false,
     published: true,
   };
 }
@@ -512,7 +511,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
 
   return (
     <main className="checker min-h-[calc(100vh-80px)] pb-20 pt-8">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
         {/* Row 1: navigation on the left, actions that are always available on the right */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -639,7 +638,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
             )}
           </section>
         ) : (
-        <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_250px] lg:items-start">
           {/* Post list sidebar */}
           <aside className="pbox p-4">
             {(() => {
@@ -677,7 +676,6 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                             <div className="flex items-start justify-between gap-2">
                               <button type="button" onClick={() => selectPost(p)} className="min-w-0 flex-1 text-left">
                                 <p className="font-vt text-lg leading-none text-amber">
-                                  {p.featured ? '★ ' : ''}
                                   {p.game}
                                   {!p.published ? ' (Nháp)' : ''}
                                 </p>
@@ -703,7 +701,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
           </aside>
 
           {/* Post & Block Editor */}
-          <form onSubmit={handleSave} className="pbox p-5 sm:p-7">
+          <form id="admin-post-form" onSubmit={handleSave} className="pbox p-5 sm:p-7">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-line pb-4">
               <h1 className="font-sans text-2xl font-bold text-txt">
                 {draft.id ? `Chỉnh sửa: ${draft.game}` : 'Viết bài review mới'}
@@ -970,15 +968,6 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                   />
                   Xuất bản công khai
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
-                  <input
-                    type="checkbox"
-                    checked={draft.featured ?? false}
-                    onChange={(e) => setDraft((d) => ({ ...d, featured: e.target.checked }))}
-                    className="h-4 w-4 accent-amber"
-                  />
-                  Đặt làm bài nổi bật (Featured Review)
-                </label>
               </div>
 
               <div className="border-t-[2px] border-dotted border-dot pt-4">
@@ -1041,6 +1030,30 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               </button>
             </div>
           </form>
+
+          {/* Right sidebar: quick actions */}
+          <aside className="pbox p-4 xl:sticky xl:top-24">
+            <p className="font-px text-[10px] font-bold text-amber">THAO TÁC NHANH</p>
+            <div className="mt-3 space-y-4 border-t-[2px] border-dotted border-dot pt-3">
+              <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">
+                <input
+                  type="checkbox"
+                  checked={draft.published ?? true}
+                  onChange={(e) => setDraft((d) => ({ ...d, published: e.target.checked }))}
+                  className="h-4 w-4 accent-amber"
+                />
+                Xuất bản công khai
+              </label>
+              <button
+                type="submit"
+                form="admin-post-form"
+                disabled={saving}
+                className="pbtn w-full bg-amber px-4 py-2.5 font-vt text-2xl text-white disabled:opacity-60"
+              >
+                {saving ? 'Đang lưu...' : '✓ Lưu bài viết'}
+              </button>
+            </div>
+          </aside>
         </div>
         )}
       </div>

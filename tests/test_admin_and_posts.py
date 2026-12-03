@@ -98,6 +98,10 @@ def test_admin_auth_and_post_blocks(tmp_path: Path, monkeypatch) -> None:
         assert [b["type"] for b in blocks] == ["paragraph", "image", "paragraph"]
         assert blocks[1]["url"] == img_url
 
+        # Newly created post is automatically first in /api/posts (for Hero + Feed)
+        all_posts = client.get("/api/posts").json()
+        assert all_posts[0]["slug"] == slug
+
         # 6. Site content read & update
         sc_get = client.get("/api/site-content")
         assert sc_get.status_code == 200

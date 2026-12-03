@@ -120,8 +120,8 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const featuredPost = allPosts.find((p) => p.featured) ?? allPosts[0] ?? FEATURED_POST;
-  const feedPosts = allPosts.filter((p) => p.slug !== featuredPost.slug);
+  const featuredPost = allPosts[0] ?? FEATURED_POST;
+  const feedPosts = allPosts;
   const activePost =
     route.kind === 'post'
       ? (route.from === 'admin' ? draftPreviewFor(route.slug) : undefined) ?? allPosts.find((p) => p.slug === route.slug)

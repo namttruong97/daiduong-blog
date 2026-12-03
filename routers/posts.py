@@ -125,7 +125,7 @@ class PostPayload(BaseModel):
 async def list_published_posts() -> list[dict]:
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM posts WHERE published = 1 AND deleted_at IS NULL ORDER BY featured DESC, date DESC, id DESC"
+            "SELECT * FROM posts WHERE published = 1 AND deleted_at IS NULL ORDER BY date DESC, id DESC"
         ).fetchall()
     return [_row_to_post(r) for r in rows]
 
@@ -146,7 +146,7 @@ async def get_post_by_slug(slug: str) -> dict:
 async def admin_list_posts() -> list[dict]:
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM posts WHERE deleted_at IS NULL ORDER BY featured DESC, date DESC, id DESC"
+            "SELECT * FROM posts WHERE deleted_at IS NULL ORDER BY date DESC, id DESC"
         ).fetchall()
     return [_row_to_post(r) for r in rows]
 
