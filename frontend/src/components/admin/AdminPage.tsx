@@ -662,16 +662,35 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                       className="w-full border-[3px] border-line bg-paper2 py-1.5 pl-8 pr-3 font-sans text-sm text-txt outline-none focus:border-amber"
                     />
                   </label>
+                  <div className="mt-2.5 flex items-center gap-4 font-sans text-xs font-semibold text-txt2">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-3 w-3 border-2 border-line bg-moss/25" />
+                      Đã xuất bản
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-3 w-3 border-2 border-line bg-gold/30" />
+                      Bản nháp
+                    </span>
+                  </div>
                   <div className="mt-3 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
                     {filteredPosts.length === 0 ? (
                       <p className="py-6 text-center font-vt text-xl text-txt2">Không tìm thấy bài phù hợp.</p>
                     ) : (
                       filteredPosts.map((p) => {
                         const active = draft.id === p.id;
+                        const statusBg = p.published
+                          ? active
+                            ? 'bg-moss/25'
+                            : 'bg-moss/12 hover:bg-moss/20'
+                          : active
+                            ? 'bg-gold/35'
+                            : 'bg-gold/20 hover:bg-gold/30';
                         return (
                           <div
                             key={p.id ?? p.slug}
-                            className={`border-[3px] border-line p-3 ${active ? 'bg-paper2 shadow-[3px_3px_0_var(--shadow)]' : 'bg-paper'}`}
+                            className={`border-[3px] border-line p-3 transition-colors ${statusBg} ${
+                              active ? 'shadow-[3px_3px_0_var(--shadow)]' : ''
+                            }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <button type="button" onClick={() => selectPost(p)} className="min-w-0 flex-1 text-left">
