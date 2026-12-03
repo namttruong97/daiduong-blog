@@ -469,6 +469,10 @@ export function createSeaScene(
     }
   }
   const FADE = 1.2;
+  /** Overall pace of the scene: 1 = original speed, 0.6 = 60% of it (everything moves slower). */
+  const SPEED = 0.6;
+  /** Extra real-time pause after the stack is knocked over, before he starts fishing again (delays the next ship). */
+  const SHIP_GAP = 6;
   TH = document.documentElement.classList.contains('night') ? THEMES.night : THEMES.day;
 
   /* ---------- helpers ---------- */
@@ -635,7 +639,7 @@ export function createSeaScene(
     }
     else if (G.mode === 'shock' && G.timer <= 0){ G.mode = 'angry'; G.timer = 2.6; }
     else if (G.mode === 'angry' && G.timer <= 0){ G.mode = 'settle'; G.timer = 1.3; }
-    else if (G.mode === 'settle' && G.timer <= 0){ G.mode = 'wait'; G.timer = rand(1.2,2.2); }
+    else if (G.mode === 'settle' && G.timer <= 0){ G.mode = 'wait'; G.timer = rand(1.2,2.2) + SHIP_GAP*SPEED; }
     else if (G.mode === 'wobble' && G.timer <= 0) crash();
     else if (G.mode === 'brace' && G.timer <= 0) surge(); // safety net if no swell ever lands
 
@@ -906,7 +910,7 @@ export function createSeaScene(
   function loop(now){
     const dt = Math.max(0, Math.min(0.05, (now-last)/1000)); last = now;
     if (fade){ fade.t -= dt; if (fade.t <= 0) fade = null; }
-    if (visible && (!paused || fade)){ if (!paused) update(dt); draw(); }
+    if (visible && (!paused || fade)){ if (!paused) update(dt*SPEED); draw(); }
     raf = requestAnimationFrame(loop);
   }
   const ro = new ResizeObserver(resize); ro.observe(host);
