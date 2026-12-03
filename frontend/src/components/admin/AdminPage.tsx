@@ -4,6 +4,7 @@ import type { SiteContent } from '../../content/siteContent';
 import { PixelModal } from '../PixelModal';
 import { BlockEditor } from './BlockEditor';
 import { SiteContentEditor } from './SiteContentEditor';
+import { DRAFT_PREVIEW_SLUG, previewFromAdmin } from '../../navigation';
 
 const TOKEN_KEY = 'daiduong_admin_token';
 
@@ -48,6 +49,27 @@ function emptyDraft(): Post {
     published: true,
   };
 }
+
+/** The post as it would look if saved now, with placeholders for fields not filled in yet. */
+function draftForPreview(draft: Post, slug: string, prosText: string, consText: string): Post {
+  const game = draft.game.trim() || 'Tựa game chưa đặt tên';
+  return {
+    ...draft,
+    slug,
+    game,
+    title: draft.title.trim() || '(Chưa có tiêu đề)',
+    imageAlt: draft.imageAlt || `${game} — Ảnh bìa`,
+    pros: linesOf(prosText),
+    cons: linesOf(consText),
+  };
+}
+
+/** One trimmed, non-empty entry per line (pros / cons textareas). */
+const linesOf = (text: string) =>
+  text
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsChanged }: AdminPageProps) {
   const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || '');
@@ -311,17 +333,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
     setSaving(true);
     setStatusMsg(null);
     try {
-      const payload = {
-        ...draft,
-        pros: prosText
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        cons: consText
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
+      const payload = { ...draft, pros: linesOf(prosText), cons: linesOf(consText) };
       const isEdit = Boolean(draft.id);
       const url = isEdit ? `/api/admin/posts/${draft.id}` : '/api/admin/posts';
       const res = await fetch(url, {
@@ -669,14 +681,27 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               <h1 className="font-sans text-2xl font-bold text-txt">
                 {draft.id ? `Chỉnh sửa: ${draft.game}` : 'Viết bài review mới'}
               </h1>
-              {draft.id && draft.slug && (
-                <a
-                  href={`#${draft.slug}`}
-                  className="pbtn bg-sky px-3.5 py-2 font-vt text-xl text-white"
-                >
-                  Xem bài viết ►
-                </a>
-              )}
+              {(() => {
+                // A post that was never saved has no slug yet (the server makes one on first save),
+                // so it is previewed under a reserved address instead.
+                const saved = Boolean(draft.id && draft.slug);
+                const slug = saved ? draft.slug : DRAFT_PREVIEW_SLUG;
+                return (
+                  <a
+                    href={`#${slug}`}
+                    onClick={(e) => {
+                      // plain click: preview the draft (unsaved edits included) and come back to the editor;
+                      // a saved post can also be opened in a new tab with a modified click
+                      if (saved && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) return;
+                      e.preventDefault();
+                      previewFromAdmin(slug, draftForPreview(draft, slug, prosText, consText));
+                    }}
+                    className="pbtn bg-sky px-3.5 py-2 font-vt text-xl text-white"
+                  >
+                    {saved ? 'Xem bài viết ►' : 'Xem trước bản nháp ►'}
+                  </a>
+                );
+              })()}
             </div>
 
             {statusMsg && (

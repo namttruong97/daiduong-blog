@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { previewFromAdmin } from '../../navigation';
 import type { ContentBlock } from '../../content/posts';
 import type { SiteContent } from '../../content/siteContent';
 import { BlockEditor } from './BlockEditor';
@@ -57,7 +58,16 @@ export function SiteContentEditor({
             Chỉnh sửa lời chào đầu trang, mô tả ở footer và toàn bộ nội dung trang Giới thiệu.
           </p>
         </div>
-        <a href="#gioi-thieu" className="pbtn bg-sky px-3.5 py-2 font-vt text-xl text-white">
+        <a
+          href="#gioi-thieu"
+          onClick={(e) => {
+            // plain click: preview in place and come back to this editor; modified clicks open a new tab as usual
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            previewFromAdmin('gioi-thieu');
+          }}
+          className="pbtn bg-sky px-3.5 py-2 font-vt text-xl text-white"
+        >
           Xem trang Giới thiệu ►
         </a>
       </div>

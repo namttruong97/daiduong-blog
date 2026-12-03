@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPage } from './components/about/AboutPage';
 import { AdminPage } from './components/admin/AdminPage';
 import { Feed, type GenreFilter, type PeriodFilter, type SortKey } from './components/feed/Feed';
@@ -8,23 +8,25 @@ import { Hero } from './components/hero/Hero';
 import { PostDetail } from './components/post/PostDetail';
 import { ALL_POSTS, FEATURED_POST, POSTS, type Post } from './content/posts';
 import { DEFAULT_SITE_CONTENT, type SiteContent } from './content/siteContent';
+import { adminDepth, backToAdmin, carryAdminPreview, draftPreviewFor, isFromAdmin, savedAdminScroll } from './navigation';
 
 type RouteState =
   | { kind: 'home' }
-  | { kind: 'about' }
+  | { kind: 'about'; from?: 'admin' }
   | { kind: 'admin' }
-  | { kind: 'post'; slug: string };
+  | { kind: 'post'; slug: string; from?: 'admin' };
 
 function resolveRoute(allPosts: Post[]): RouteState {
+  // the hash wins over the path so that /admin#gioi-thieu shows the About page
+  if (window.location.hash === '#gioi-thieu' || (window.location.pathname === '/gioi-thieu' && !window.location.hash)) {
+    return isFromAdmin() ? { kind: 'about', from: 'admin' } : { kind: 'about' };
+  }
   if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
     return { kind: 'admin' };
   }
-  if (window.location.pathname === '/gioi-thieu' || window.location.hash === '#gioi-thieu') {
-    return { kind: 'about' };
-  }
-  const slug = window.location.hash.replace(/^#/, '');
-  if (slug && allPosts.some((p) => p.slug === slug)) {
-    return { kind: 'post', slug };
+  const slug = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+  if (slug && (allPosts.some((p) => p.slug === slug) || (isFromAdmin() && draftPreviewFor(slug)))) {
+    return isFromAdmin() ? { kind: 'post', slug, from: 'admin' } : { kind: 'post', slug };
   }
   return { kind: 'home' };
 }
@@ -37,6 +39,8 @@ export default function App() {
   const [allPosts, setAllPosts] = useState<Post[]>(ALL_POSTS);
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [route, setRoute] = useState<RouteState>(() => resolveRoute(ALL_POSTS));
+  const prevRoute = useRef<RouteState>(route);
+  const prevDepthRef = useRef(0);
 
   const refreshPosts = useCallback(async () => {
     try {
@@ -78,9 +82,21 @@ export default function App() {
 
   useEffect(() => {
     const sync = () => {
+      const prev = prevRoute.current;
+      const prevFromAdmin = (prev.kind === 'about' || prev.kind === 'post') && prev.from === 'admin';
+      // a plain link followed inside an admin preview (e.g. a related post) stays in preview mode
+      if (prevFromAdmin && !isFromAdmin() && window.location.hash && window.location.hash !== '#admin') {
+        carryAdminPreview(prevDepthRef.current);
+      }
       const next = resolveRoute(allPosts);
+      prevDepthRef.current = isFromAdmin() ? adminDepth() : 0;
+      prevRoute.current = next;
       setRoute(next);
-      if (next.kind !== 'home') {
+      if (next.kind === 'admin' && prevFromAdmin) {
+        // back from a preview: return to the exact spot in the editor
+        const y = savedAdminScroll();
+        requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+      } else if (next.kind !== 'home') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     };
@@ -99,13 +115,18 @@ export default function App() {
     } else if (window.location.hash) {
       history.pushState(null, '', window.location.pathname + window.location.search);
     }
+    prevRoute.current = { kind: 'home' };
     setRoute({ kind: 'home' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const featuredPost = allPosts.find((p) => p.featured) ?? allPosts[0] ?? FEATURED_POST;
   const feedPosts = allPosts.filter((p) => p.slug !== featuredPost.slug);
-  const activePost = route.kind === 'post' ? allPosts.find((p) => p.slug === route.slug) : undefined;
+  const activePost =
+    route.kind === 'post'
+      ? (route.from === 'admin' ? draftPreviewFor(route.slug) : undefined) ?? allPosts.find((p) => p.slug === route.slug)
+      : undefined;
+  const fromAdmin = (route.kind === 'about' || route.kind === 'post') && route.from === 'admin';
 
   return (
     <>
@@ -119,17 +140,45 @@ export default function App() {
           }
         }}
       />
-      {route.kind === 'admin' ? (
-        <AdminPage
-          siteContent={siteContent}
-          onSiteContentChanged={setSiteContent}
-          onBack={goHome}
-          onPostsChanged={() => void refreshPosts()}
-        />
-      ) : route.kind === 'about' ? (
-        <AboutPage content={siteContent} postsCount={allPosts.length} onBack={goHome} />
+      {/* The admin screen stays mounted (hidden) while previewing the About page,
+          so its open tab and any unsaved edits survive the round trip. */}
+      {(route.kind === 'admin' || fromAdmin) && (
+        <div hidden={route.kind !== 'admin'}>
+          <AdminPage
+            siteContent={siteContent}
+            onSiteContentChanged={setSiteContent}
+            onBack={goHome}
+            onPostsChanged={() => void refreshPosts()}
+          />
+        </div>
+      )}
+      {route.kind === 'admin' ? null : route.kind === 'about' ? (
+        route.from === 'admin' ? (
+          <AboutPage
+            content={siteContent}
+            postsCount={allPosts.length}
+            onBack={backToAdmin}
+            backLabel="◄ Quay lại trang quản trị"
+          />
+        ) : (
+          <AboutPage content={siteContent} postsCount={allPosts.length} onBack={goHome} />
+        )
       ) : activePost ? (
-        <PostDetail key={activePost.slug} post={activePost} allPosts={allPosts} onBack={goHome} />
+        fromAdmin ? (
+          <PostDetail
+            key={activePost.slug}
+            post={activePost}
+            allPosts={allPosts}
+            onBack={backToAdmin}
+            onSeeAll={goHome}
+            backLabel="◄ Quay lại trang quản trị"
+            previewNote={
+              draftPreviewFor(activePost.slug) ? 'Bản xem trước — có thể gồm những thay đổi chưa lưu' : undefined
+            }
+          />
+        ) : (
+          <PostDetail key={activePost.slug} post={activePost} allPosts={allPosts} onBack={goHome} />
+        )
       ) : (
         <>
           <Hero featuredPost={featuredPost} heroIntro={siteContent.hero_intro} />

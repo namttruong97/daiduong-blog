@@ -8,9 +8,22 @@ interface PostDetailProps {
   post: Post;
   allPosts?: Post[];
   onBack: () => void;
+  /** "See all reviews" link (defaults to onBack). */
+  onSeeAll?: () => void;
+  /** Text of the top back button. */
+  backLabel?: string;
+  /** Shown as a banner when previewing an unsaved draft from the admin screen. */
+  previewNote?: string;
 }
 
-export function PostDetail({ post, allPosts = ALL_POSTS, onBack }: PostDetailProps) {
+export function PostDetail({
+  post,
+  allPosts = ALL_POSTS,
+  onBack,
+  onSeeAll = onBack,
+  backLabel = '◄ Quay lại nhật ký',
+  previewNote,
+}: PostDetailProps) {
   const detail = getPostDetail(post);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const related = allPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
@@ -30,12 +43,18 @@ export function PostDetail({ post, allPosts = ALL_POSTS, onBack }: PostDetailPro
             onClick={onBack}
             className="pbtn inline-flex items-center gap-2 bg-paper px-4 py-2.5 font-vt text-2xl text-txt"
           >
-            ◄ Quay lại nhật ký
+            {backLabel}
           </button>
           <span className="pbox bg-ink px-3 py-2 font-px text-[10px] font-bold text-gold">
             STAGE 02 · REVIEW · {post.game.toUpperCase()}
           </span>
         </div>
+
+        {previewNote && (
+          <p className="mb-6 border-[3px] border-line bg-gold px-4 py-2.5 font-vt text-xl leading-tight text-ink shadow-[3px_3px_0_var(--shadow)]">
+            ✎ {previewNote}
+          </p>
+        )}
 
         {/* Article Header & Cover */}
         <article className="pbox overflow-hidden">
@@ -57,7 +76,13 @@ export function PostDetail({ post, allPosts = ALL_POSTS, onBack }: PostDetailPro
             </h1>
 
             <div className="relative mt-6 aspect-[16/9] overflow-hidden border-[3px] border-line bg-ink shadow-[4px_4px_0_var(--shadow)]">
-              <img src={post.image} alt={post.imageAlt} className="h-full w-full object-cover" />
+              {post.image ? (
+                <img src={post.image} alt={post.imageAlt} className="h-full w-full object-cover" />
+              ) : (
+                <div className="grid h-full w-full place-items-center font-vt text-3xl text-[#8FB4CE]">
+                  ▣ Chưa có ảnh bìa
+                </div>
+              )}
               <PhotoBadge count={post.photos} />
               <ScoreBadge score={post.score} />
             </div>
@@ -215,7 +240,7 @@ export function PostDetail({ post, allPosts = ALL_POSTS, onBack }: PostDetailPro
             <h2 className="font-px text-base font-bold text-txt sm:text-lg">ĐỌC TIẾP REVIEW KHÁC</h2>
             <button
               type="button"
-              onClick={onBack}
+              onClick={onSeeAll}
               className="font-vt text-2xl text-amber hover:underline"
             >
               Xem tất cả ►

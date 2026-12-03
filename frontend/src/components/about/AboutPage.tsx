@@ -8,9 +8,11 @@ interface AboutPageProps {
   content: SiteContent;
   postsCount: number;
   onBack: () => void;
+  /** Text of the top back button (defaults to going back to the home page). */
+  backLabel?: string;
 }
 
-export function AboutPage({ content, postsCount, onBack }: AboutPageProps) {
+export function AboutPage({ content, postsCount, onBack, backLabel = '◄ Quay lại trang chủ' }: AboutPageProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const inlinePhotos: ReviewPhoto[] = content.about_blocks
@@ -31,7 +33,7 @@ export function AboutPage({ content, postsCount, onBack }: AboutPageProps) {
             onClick={onBack}
             className="pbtn inline-flex items-center gap-2 bg-paper px-4 py-2.5 font-vt text-2xl text-txt"
           >
-            ◄ Quay lại trang chủ
+            {backLabel}
           </button>
           <span className="pbox bg-ink px-3 py-2 font-px text-[10px] font-bold text-gold">
             PLAYER PROFILE · P1
