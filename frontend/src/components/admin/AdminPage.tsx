@@ -951,10 +951,10 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
               <label className="block">
                 <span className="font-vt text-xl text-txt">Tóm tắt ngắn (hiển thị trên card trang chủ)</span>
                 <textarea
-                  rows={2}
+                  rows={5}
                   value={draft.excerpt}
                   onChange={(e) => setDraft((d) => ({ ...d, excerpt: e.target.value }))}
-                  className="mt-1 w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                  className="mt-1 min-h-[160px] w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
                 />
               </label>
 
