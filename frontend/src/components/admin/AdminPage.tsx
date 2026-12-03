@@ -4,6 +4,7 @@ import type { SiteContent } from '../../content/siteContent';
 import { sha256Hex } from '../../utils/hash';
 import { PixelModal } from '../PixelModal';
 import { BlockEditor } from './BlockEditor';
+import { RichPixelEditor } from './RichPixelEditor';
 import { SiteContentEditor } from './SiteContentEditor';
 import { DRAFT_PREVIEW_SLUG, previewFromAdmin } from '../../navigation';
 
@@ -948,15 +949,16 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                 </label>
               </div>
 
-              <label className="block">
-                <span className="font-vt text-xl text-txt">Tóm tắt ngắn (hiển thị trên card trang chủ)</span>
-                <textarea
-                  rows={5}
+              <div className="block">
+                <span className="mb-1 block font-vt text-xl text-txt">Tóm tắt ngắn (hiển thị trên card trang chủ)</span>
+                <RichPixelEditor
                   value={draft.excerpt}
-                  onChange={(e) => setDraft((d) => ({ ...d, excerpt: e.target.value }))}
-                  className="mt-1 min-h-[160px] w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-sm text-txt outline-none focus:border-amber"
+                  onChange={(excerpt) => setDraft((d) => ({ ...d, excerpt }))}
+                  placeholder="Viết tóm tắt ngắn..."
+                  rows={5}
+                  minHeightClass="min-h-[160px]"
                 />
-              </label>
+              </div>
 
               <div className="flex flex-wrap gap-6">
                 <label className="flex cursor-pointer items-center gap-2 font-sans text-sm font-semibold text-txt">

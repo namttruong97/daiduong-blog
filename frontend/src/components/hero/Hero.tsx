@@ -1,6 +1,7 @@
 import { FEATURED_POST, formatDate, type Post } from '../../content/posts';
 import { DEFAULT_SITE_CONTENT } from '../../content/siteContent';
 import { GenreTags, PhotoBadge, PixelRating, ScoreBadge } from '../PostMeta';
+import { RichText } from '../RichText';
 import { RoomSideProps, WallShelf } from './RoomDecor';
 import { SeaWindow } from './SeaWindow';
 
@@ -74,7 +75,9 @@ function FeaturedPost({ post }: { post: Post }) {
             {post.title}
           </a>
         </h2>
-        <p className="mt-2 line-clamp-3 font-sans text-[15px] leading-relaxed text-txt2">{post.excerpt}</p>
+        <p className="mt-2 line-clamp-3 font-sans text-[15px] leading-relaxed text-txt2">
+          <RichText text={post.excerpt} />
+        </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-vt text-lg leading-none text-txt2">
           <span>
             <i className="fa-solid fa-user-group mr-1 text-xs text-moss" />

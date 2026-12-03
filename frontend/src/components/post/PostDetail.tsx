@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ALL_POSTS, formatDate, getPostDetail, type Post } from '../../content/posts';
 import { PostCard } from '../feed/PostCard';
 import { GenreTags, PhotoBadge, PixelRating, ScoreBadge } from '../PostMeta';
+import { RichText } from '../RichText';
 import { PhotoLightbox } from './PhotoLightbox';
 
 interface PostDetailProps {
@@ -166,7 +167,7 @@ export function PostDetail({
                 }
                 return (
                   <p key={block.id} className="font-sans text-[16px] leading-[1.8] text-txt">
-                    {block.text}
+                    <RichText text={block.text ?? ''} />
                   </p>
                 );
               })}

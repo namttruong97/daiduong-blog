@@ -1,5 +1,6 @@
 import { formatDate, type Post } from '../../content/posts';
 import { GenreTags, PhotoBadge, ScoreBadge } from '../PostMeta';
+import { RichText } from '../RichText';
 
 export function PostCard({ post }: { post: Post }) {
   const href = `#${post.slug}`;
@@ -22,7 +23,9 @@ export function PostCard({ post }: { post: Post }) {
             {post.title}
           </a>
         </h3>
-        <p className="mt-2 line-clamp-3 font-sans text-[15px] leading-relaxed text-txt2">{post.excerpt}</p>
+        <p className="mt-2 line-clamp-3 font-sans text-[15px] leading-relaxed text-txt2">
+          <RichText text={post.excerpt} />
+        </p>
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-vt text-lg leading-none text-txt2">
           <span>
             <i className="fa-solid fa-user-group mr-1 text-xs text-moss" />

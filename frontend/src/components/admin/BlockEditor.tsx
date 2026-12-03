@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ContentBlock } from '../../content/posts';
+import { RichPixelEditor } from './RichPixelEditor';
 
 interface BlockEditorProps {
   blocks: ContentBlock[];
@@ -152,12 +153,11 @@ export function BlockEditor({ blocks, onChange, onUploadFile }: BlockEditorProps
             )}
 
             {block.type === 'paragraph' && (
-              <textarea
-                rows={4}
+              <RichPixelEditor
                 value={block.text ?? ''}
-                onChange={(e) => updateBlock(block.id, { text: e.target.value })}
+                onChange={(text) => updateBlock(block.id, { text })}
                 placeholder="Viết đoạn văn review boardgame..."
-                className="w-full border-[3px] border-line bg-paper px-3 py-2 font-sans text-[15px] leading-relaxed text-txt outline-none focus:border-amber"
+                rows={4}
               />
             )}
 

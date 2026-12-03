@@ -3,6 +3,7 @@ import logoPixel from '../../assets/logo-pixel-closeup.jpg';
 import type { ContentBlock, ReviewPhoto } from '../../content/posts';
 import type { SiteContent } from '../../content/siteContent';
 import { PhotoLightbox } from '../post/PhotoLightbox';
+import { RichText } from '../RichText';
 
 interface AboutPageProps {
   content: SiteContent;
@@ -123,7 +124,7 @@ export function AboutPage({ content, postsCount, onBack, backLabel = '◄ Quay l
                 }
                 return (
                   <p key={block.id} className="font-sans text-[16px] leading-[1.8] text-txt">
-                    {block.text}
+                    <RichText text={block.text ?? ''} />
                   </p>
                 );
               })}
