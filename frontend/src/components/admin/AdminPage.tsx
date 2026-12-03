@@ -73,6 +73,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
   const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<Post | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [adminSearch, setAdminSearch] = useState('');
 
   // BoardGameGeek URL auto-fill
   const [bggUrl, setBggUrl] = useState('');
@@ -602,37 +603,64 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
         <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
           {/* Post list sidebar */}
           <aside className="pbox p-4">
-            <p className="font-px text-[10px] font-bold text-sky">DANH SÁCH BÀI ({posts.length})</p>
-            <div className="mt-4 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
-              {posts.map((p) => {
-                const active = draft.id === p.id;
-                return (
-                  <div
-                    key={p.id ?? p.slug}
-                    className={`border-[3px] border-line p-3 ${active ? 'bg-paper2 shadow-[3px_3px_0_var(--shadow)]' : 'bg-paper'}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button type="button" onClick={() => selectPost(p)} className="min-w-0 flex-1 text-left">
-                        <p className="font-vt text-lg leading-none text-amber">
-                          {p.featured ? '★ ' : ''}
-                          {p.game}
-                          {!p.published ? ' (Nháp)' : ''}
-                        </p>
-                        <p className="mt-1 line-clamp-2 font-sans text-sm font-bold text-txt">{p.title}</p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(p)}
-                        className="px-1.5 py-0.5 font-vt text-lg text-berry hover:underline"
-                        title="Xóa bài"
-                      >
-                        ✕
-                      </button>
-                    </div>
+            {(() => {
+              const q = adminSearch.trim().toLowerCase();
+              const filteredPosts = q
+                ? posts.filter((p) => `${p.game} ${p.title} ${p.slug}`.toLowerCase().includes(q))
+                : posts;
+              return (
+                <>
+                  <p className="font-px text-[10px] font-bold text-sky">
+                    DANH SÁCH BÀI ({filteredPosts.length}
+                    {q ? `/${posts.length}` : ''})
+                  </p>
+                  <label className="relative mt-3 block">
+                    <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-txt2" />
+                    <input
+                      type="search"
+                      value={adminSearch}
+                      onChange={(e) => setAdminSearch(e.target.value)}
+                      placeholder="Tìm chính xác tên game, tiêu đề..."
+                      className="w-full border-[3px] border-line bg-paper2 py-1.5 pl-8 pr-3 font-sans text-sm text-txt outline-none focus:border-amber"
+                    />
+                  </label>
+                  <div className="mt-3 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
+                    {filteredPosts.length === 0 ? (
+                      <p className="py-6 text-center font-vt text-xl text-txt2">Không tìm thấy bài phù hợp.</p>
+                    ) : (
+                      filteredPosts.map((p) => {
+                        const active = draft.id === p.id;
+                        return (
+                          <div
+                            key={p.id ?? p.slug}
+                            className={`border-[3px] border-line p-3 ${active ? 'bg-paper2 shadow-[3px_3px_0_var(--shadow)]' : 'bg-paper'}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <button type="button" onClick={() => selectPost(p)} className="min-w-0 flex-1 text-left">
+                                <p className="font-vt text-lg leading-none text-amber">
+                                  {p.featured ? '★ ' : ''}
+                                  {p.game}
+                                  {!p.published ? ' (Nháp)' : ''}
+                                </p>
+                                <p className="mt-1 line-clamp-2 font-sans text-sm font-bold text-txt">{p.title}</p>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(p)}
+                                className="px-1.5 py-0.5 font-vt text-lg text-berry hover:underline"
+                                title="Xóa bài"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
-                );
-              })}
-            </div>
+                </>
+              );
+            })()}
           </aside>
 
           {/* Post & Block Editor */}
