@@ -912,7 +912,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
                   <img
                     src={draft.image}
                     alt="Cover preview"
-                    className="mt-3 max-h-52 w-full border-[3px] border-line bg-ink object-cover"
+                    className="mt-3 max-h-60 w-full border-[3px] border-line bg-ink object-contain"
                   />
                 )}
               </div>

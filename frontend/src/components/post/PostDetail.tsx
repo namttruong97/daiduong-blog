@@ -75,11 +75,22 @@ export function PostDetail({
               {post.title}
             </h1>
 
-            <div className="relative mt-6 aspect-[16/9] overflow-hidden border-[3px] border-line bg-ink shadow-[4px_4px_0_var(--shadow)]">
+            <div className="relative mt-6 overflow-hidden border-[3px] border-line bg-ink shadow-[4px_4px_0_var(--shadow)]">
               {post.image ? (
-                <img src={post.image} alt={post.imageAlt} className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => openPhotoUrl(post.image)}
+                  className="block w-full"
+                  aria-label="Phóng to ảnh bìa"
+                >
+                  <img
+                    src={post.image}
+                    alt={post.imageAlt}
+                    className="mx-auto max-h-[540px] w-full object-contain"
+                  />
+                </button>
               ) : (
-                <div className="grid h-full w-full place-items-center font-vt text-3xl text-[#8FB4CE]">
+                <div className="grid aspect-[16/9] w-full place-items-center font-vt text-3xl text-[#8FB4CE]">
                   ▣ Chưa có ảnh bìa
                 </div>
               )}
@@ -142,7 +153,7 @@ export function PostDetail({
                           src={block.url}
                           alt={block.caption || post.game}
                           loading="lazy"
-                          className="max-h-[520px] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          className="mx-auto max-h-[540px] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                         />
                       </button>
                       {block.caption && (
