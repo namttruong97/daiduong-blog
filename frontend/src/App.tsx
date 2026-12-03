@@ -36,16 +36,75 @@ function resolveRoute(allPosts: Post[]): RouteState {
   return { kind: 'home' };
 }
 
+const HOME_SCROLL_KEY = 'daiduong_home_scroll';
+const HOME_FILTERS_KEY = 'daiduong_home_filters';
+
+interface SavedFilters {
+  query: string;
+  genre: GenreFilter;
+  period: PeriodFilter;
+  sort: SortKey;
+}
+
+function loadSavedFilters(): SavedFilters {
+  try {
+    const raw = sessionStorage.getItem(HOME_FILTERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedFilters>;
+      return {
+        query: typeof parsed.query === 'string' ? parsed.query : '',
+        genre: parsed.genre ?? 'all',
+        period: typeof parsed.period === 'string' ? parsed.period : 'all',
+        sort: parsed.sort === 'score' ? 'score' : 'new',
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { query: '', genre: 'all', period: 'all', sort: 'new' };
+}
+
 export default function App() {
-  const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState<GenreFilter>('all');
-  const [period, setPeriod] = useState<PeriodFilter>('all');
-  const [sort, setSort] = useState<SortKey>('new');
+  const initialFilters = useRef<SavedFilters>(loadSavedFilters()).current;
+  const [query, setQuery] = useState(initialFilters.query);
+  const [genre, setGenre] = useState<GenreFilter>(initialFilters.genre);
+  const [period, setPeriod] = useState<PeriodFilter>(initialFilters.period);
+  const [sort, setSort] = useState<SortKey>(initialFilters.sort);
   const [allPosts, setAllPosts] = useState<Post[]>(ALL_POSTS);
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [route, setRoute] = useState<RouteState>(() => resolveRoute(ALL_POSTS));
   const prevRoute = useRef<RouteState>(route);
   const prevDepthRef = useRef(0);
+  const homeScrollRef = useRef<number>((() => {
+    try {
+      return Number(sessionStorage.getItem(HOME_SCROLL_KEY) || '0') || 0;
+    } catch {
+      return 0;
+    }
+  })());
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(HOME_FILTERS_KEY, JSON.stringify({ query, genre, period, sort }));
+    } catch {
+      // ignore
+    }
+  }, [query, genre, period, sort]);
+
+  useEffect(() => {
+    if (route.kind !== 'home') return;
+    const onScroll = () => {
+      const y = window.scrollY;
+      homeScrollRef.current = y;
+      try {
+        sessionStorage.setItem(HOME_SCROLL_KEY, String(y));
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [route.kind]);
 
   const refreshPosts = useCallback(async () => {
     try {
@@ -101,6 +160,9 @@ export default function App() {
         // back from a preview: return to the exact spot in the editor
         const y = savedAdminScroll();
         requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+      } else if (next.kind === 'home' && prev.kind !== 'home') {
+        const y = homeScrollRef.current;
+        requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
       } else if (next.kind !== 'home') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -114,7 +176,7 @@ export default function App() {
     };
   }, [allPosts]);
 
-  const goHome = () => {
+  const goHome = (preserveScroll = false) => {
     if (
       window.location.pathname === '/admin' ||
       window.location.pathname === '/gioi-thieu' ||
@@ -126,7 +188,18 @@ export default function App() {
     }
     prevRoute.current = { kind: 'home' };
     setRoute({ kind: 'home' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (preserveScroll) {
+      const y = homeScrollRef.current;
+      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+    } else {
+      homeScrollRef.current = 0;
+      try {
+        sessionStorage.setItem(HOME_SCROLL_KEY, '0');
+      } catch {
+        // ignore
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const featuredPost = allPosts[0] ?? FEATURED_POST;
@@ -156,7 +229,7 @@ export default function App() {
           <AdminPage
             siteContent={siteContent}
             onSiteContentChanged={setSiteContent}
-            onBack={goHome}
+            onBack={() => goHome(false)}
             onPostsChanged={() => void refreshPosts()}
           />
         </div>
@@ -170,7 +243,7 @@ export default function App() {
             backLabel="◄ Quay lại trang quản trị"
           />
         ) : (
-          <AboutPage content={siteContent} postsCount={allPosts.length} onBack={goHome} />
+          <AboutPage content={siteContent} postsCount={allPosts.length} onBack={() => goHome(true)} />
         )
       ) : activePost ? (
         fromAdmin ? (
@@ -179,14 +252,14 @@ export default function App() {
             post={activePost}
             allPosts={allPosts}
             onBack={backToAdmin}
-            onSeeAll={goHome}
+            onSeeAll={() => goHome(false)}
             backLabel="◄ Quay lại trang quản trị"
             previewNote={
               draftPreviewFor(activePost.slug) ? 'Bản xem trước — có thể gồm những thay đổi chưa lưu' : undefined
             }
           />
         ) : (
-          <PostDetail key={activePost.slug} post={activePost} allPosts={allPosts} onBack={goHome} />
+          <PostDetail key={activePost.slug} post={activePost} allPosts={allPosts} onBack={() => goHome(true)} />
         )
       ) : (
         <>
