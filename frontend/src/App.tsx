@@ -70,7 +70,8 @@ export default function App() {
   const [genre, setGenre] = useState<GenreFilter>(initialFilters.genre);
   const [period, setPeriod] = useState<PeriodFilter>(initialFilters.period);
   const [sort, setSort] = useState<SortKey>(initialFilters.sort);
-  const [allPosts, setAllPosts] = useState<Post[]>(ALL_POSTS);
+  const [publishedPosts, setPublishedPosts] = useState<Post[] | null>(null);
+  const allPosts = publishedPosts ?? ALL_POSTS;
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [route, setRoute] = useState<RouteState>(() => resolveRoute(ALL_POSTS));
   const prevRoute = useRef<RouteState>(route);
@@ -111,8 +112,8 @@ export default function App() {
       const res = await fetch('/api/posts');
       if (!res.ok) return;
       const data = (await res.json()) as Post[];
-      if (Array.isArray(data) && data.length > 0) {
-        setAllPosts(data);
+      if (Array.isArray(data)) {
+        setPublishedPosts(data);
       }
     } catch {
       // keep fallback posts if API unavailable
@@ -124,8 +125,8 @@ export default function App() {
     fetch('/api/posts')
       .then((res) => (res.ok ? (res.json() as Promise<Post[]>) : null))
       .then((data) => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setAllPosts(data);
+        if (active && Array.isArray(data)) {
+          setPublishedPosts(data);
         }
       })
       .catch(() => {});
@@ -263,7 +264,7 @@ export default function App() {
         )
       ) : (
         <>
-          <Hero featuredPost={featuredPost} heroIntro={siteContent.hero_intro} />
+          <Hero posts={publishedPosts} featuredPost={featuredPost} heroIntro={siteContent.hero_intro} />
           <div className="wave h-2" />
           <div className="wave2 h-3 border-b-[3px] border-line" />
           <Feed

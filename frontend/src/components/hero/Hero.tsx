@@ -5,13 +5,38 @@ import { RichText } from '../RichText';
 import { RoomSideProps, WallShelf } from './RoomDecor';
 import { SeaWindow } from './SeaWindow';
 
-const STATS = [
-  { value: '42', label: 'bài review', color: 'text-amber' },
-  { value: '318', label: 'ảnh thực tế', color: 'text-sky' },
-  { value: '120+', label: 'ván đã chơi', color: 'text-moss' },
-];
+function averageMinutes(duration: string) {
+  const match = duration.trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[.,]\d+)?))?\s*(p|phút|min|h|giờ)?$/iu);
+  if (!match) return null;
+  const low = Number(match[1].replace(',', '.'));
+  const high = Number((match[2] ?? match[1]).replace(',', '.'));
+  const hours = /^(h|giờ)$/iu.test(match[3] ?? '');
+  return ((low + high) / 2) * (hours ? 60 : 1);
+}
 
-function Intro({ heroIntro }: { heroIntro: string }) {
+function Intro({ heroIntro, posts }: { heroIntro: string; posts: Post[] | null }) {
+  let plays = 0;
+  let minutes = 0;
+  let minimumPlays = false;
+  let minimumHours = false;
+  for (const post of posts ?? []) {
+    const count = post.playsCount?.trim().match(/^(\d+)\s*(\+)?\s*(?:ván)?$/iu);
+    if (!count) {
+      minimumPlays = minimumHours = true;
+      continue;
+    }
+    plays += Number(count[1]);
+    minimumPlays ||= Boolean(count[2]);
+    const duration = averageMinutes(post.duration);
+    minutes += (duration ?? 0) * Number(count[1]);
+    minimumHours ||= Boolean(count[2]) || duration === null;
+  }
+  const hours = (minutes / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  const stats = [
+    { value: posts?.length ?? '—', label: 'bài review', color: 'text-amber' },
+    { value: posts ? hours + (minimumHours ? '+' : '') : '—', label: 'giờ chơi', color: 'text-sky' },
+    { value: posts ? String(plays) + (minimumPlays ? '+' : '') : '—', label: 'ván đã chơi', color: 'text-moss' },
+  ];
   return (
     <div className="min-w-0">
       <span className="pbox inline-flex items-center gap-2 bg-ink px-3 py-2 font-px text-[8px] text-gold">
@@ -35,7 +60,7 @@ function Intro({ heroIntro }: { heroIntro: string }) {
           </a>
         </div>
         <div className="mt-6 grid grid-cols-3 gap-3 border-t-[3px] border-dotted border-dot pt-5">
-          {STATS.map((s) => (
+          {stats.map((s) => (
             <div key={s.label}>
               <p className={`font-px text-[14px] sm:text-[16px] ${s.color}`}>{s.value}</p>
               <p className="mt-1.5 font-vt text-lg leading-none text-txt2">{s.label}</p>
@@ -106,9 +131,11 @@ function FeaturedPost({ post }: { post: Post }) {
 }
 
 export function Hero({
+  posts,
   featuredPost = FEATURED_POST,
   heroIntro = DEFAULT_SITE_CONTENT.hero_intro,
 }: {
+  posts: Post[] | null;
   featuredPost?: Post;
   heroIntro?: string;
 }) {
@@ -117,7 +144,7 @@ export function Hero({
       <SeaWindow />
       <RoomSideProps />
       <div className="relative mx-auto -mt-16 grid w-full max-w-7xl gap-10 px-4 pb-20 sm:-mt-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:items-start lg:gap-12 lg:px-8 lg:pb-24">
-        <Intro heroIntro={heroIntro} />
+        <Intro posts={posts} heroIntro={heroIntro} />
         <FeaturedPost post={featuredPost} />
       </div>
     </section>
