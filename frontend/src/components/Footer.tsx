@@ -3,15 +3,21 @@ import { DEFAULT_SITE_CONTENT, type SiteContent } from '../content/siteContent';
 
 const FOOTER_GENRES = ['Strategy', 'Eurogame', 'Party', 'Co-op', 'Solo', '2-Player'];
 
-const SOCIALS = [
-  { label: 'Facebook', icon: 'fa-brands fa-facebook-f', cls: 'bg-sky text-white' },
-  { label: 'Instagram', icon: 'fa-brands fa-instagram', cls: 'bg-berry text-white' },
-  { label: 'YouTube', icon: 'fa-brands fa-youtube', cls: 'bg-amber text-white' },
-  { label: 'Email', icon: 'fa-solid fa-envelope', cls: 'bg-gold text-ink' },
-  { label: 'RSS', icon: 'fa-solid fa-rss', cls: 'bg-moss text-white' },
-];
+function socialLinks(c: SiteContent, email: string) {
+  return [
+    { label: 'Facebook', icon: 'fa-brands fa-facebook-f', cls: 'bg-sky text-white', href: c.social_facebook },
+    { label: 'Instagram', icon: 'fa-brands fa-instagram', cls: 'bg-berry text-white', href: c.social_instagram },
+    { label: 'YouTube', icon: 'fa-brands fa-youtube', cls: 'bg-amber text-white', href: c.social_youtube },
+    { label: 'Email', icon: 'fa-solid fa-envelope', cls: 'bg-gold text-ink', href: email ? `mailto:${email}` : '' },
+    { label: 'RSS', icon: 'fa-solid fa-rss', cls: 'bg-moss text-white', href: c.social_rss },
+  ]
+    .map((s) => ({ ...s, href: s.href?.trim() ?? '' }))
+    .filter((s) => s.href);
+}
 
 export function Footer({ siteContent = DEFAULT_SITE_CONTENT }: { siteContent?: SiteContent }) {
+  const email = siteContent.contact_email?.trim() ?? '';
+  const socials = socialLinks(siteContent, email);
   return (
     <footer id="footer">
       <div className="wave h-2" />
@@ -51,22 +57,30 @@ export function Footer({ siteContent = DEFAULT_SITE_CONTENT }: { siteContent?: S
           <div>
             <p className="font-px text-[9px] text-gold">CONTACT</p>
             <p className="mt-4 font-sans text-sm text-[#B8B2D0]">Rủ chơi, góp ý hay gợi ý game để review:</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {SOCIALS.map((s) => (
-                <a
-                  key={s.label}
-                  href="#"
-                  aria-label={s.label}
-                  className={`pbtn grid h-11 w-11 place-items-center border-[#0D0B16] shadow-[4px_4px_0_#000] ${s.cls}`}
-                >
-                  <i className={s.icon} />
+            {socials.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-3">
+                {socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    aria-label={s.label}
+                    title={s.label}
+                    {...(s.href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                    className={`pbtn grid h-11 w-11 place-items-center border-[#0D0B16] shadow-[4px_4px_0_#000] ${s.cls}`}
+                  >
+                    <i className={s.icon} />
+                  </a>
+                ))}
+              </div>
+            )}
+            {email && (
+              <p className="mt-4 font-vt text-xl text-[#B8B2D0]">
+                <i className="fa-solid fa-at mr-1 text-xs text-gold" />
+                <a href={`mailto:${email}`} className="hover:text-white">
+                  {email}
                 </a>
-              ))}
-            </div>
-            <p className="mt-4 font-vt text-xl text-[#B8B2D0]">
-              <i className="fa-solid fa-at mr-1 text-xs text-gold" />
-              {siteContent.contact_email}
-            </p>
+              </p>
+            )}
           </div>
         </div>
         <div className="border-t-[3px] border-dotted border-[#1e4363]">

@@ -108,10 +108,13 @@ def test_admin_auth_and_post_blocks(tmp_path: Path, monkeypatch) -> None:
         sc_data = sc_get.json()
         sc_data["hero_intro"] = "Lời chào mới từ Admin!"
         sc_data["footer_bio"] = "Mô tả footer mới từ Admin!"
+        sc_data["social_facebook"] = "https://facebook.com/daiduong"
         sc_put = client.put("/api/admin/site-content", headers=headers, json=sc_data)
         assert sc_put.status_code == 200
         assert sc_put.json()["hero_intro"] == "Lời chào mới từ Admin!"
         assert sc_put.json()["footer_bio"] == "Mô tả footer mới từ Admin!"
+        assert sc_put.json()["social_facebook"] == "https://facebook.com/daiduong"
+        assert sc_put.json()["social_youtube"] == ""
 
         # 7. Soft delete -> trash -> restore
         post_id = created.json()["id"]

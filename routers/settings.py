@@ -46,6 +46,10 @@ SITE_CONTENT_DEFAULTS: dict[str, Any] = {
     ),
     "footer_signoff": "— Hẹn gặp bạn ở ván tiếp theo ▸",
     "contact_email": "hello@daiduong.blog",
+    "social_facebook": "",
+    "social_instagram": "",
+    "social_youtube": "",
+    "social_rss": "",
     "about_title": "Về Đại Dương — Người giữ nhật ký bên bàn cờ",
     "about_subtitle": "Chút chuyện về mình, tủ game nhỏ và lý do căn phòng này ra đời.",
     "about_favorites": "Wingspan · Spirit Island · Brass: Birmingham · Cascadia",
@@ -87,6 +91,10 @@ class SiteContentPayload(BaseModel):
     footer_bio: str = ""
     footer_signoff: str = ""
     contact_email: str = ""
+    social_facebook: str = ""
+    social_instagram: str = ""
+    social_youtube: str = ""
+    social_rss: str = ""
     about_title: str = ""
     about_subtitle: str = ""
     about_favorites: str = ""

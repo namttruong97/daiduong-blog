@@ -31,7 +31,7 @@ function Intro({ heroIntro, posts }: { heroIntro: string; posts: Post[] | null }
     minutes += (duration ?? 0) * Number(count[1]);
     minimumHours ||= Boolean(count[2]) || duration === null;
   }
-  const hours = (minutes / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  const hours = Math.round(minutes / 60).toLocaleString('vi-VN');
   const stats = [
     { value: posts?.length ?? '—', label: 'bài review', color: 'text-amber' },
     { value: posts ? hours + (minimumHours ? '+' : '') : '—', label: 'giờ chơi', color: 'text-sky' },

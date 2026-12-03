@@ -5,7 +5,8 @@ interface PixelModalProps {
   title: string;
   message: string;
   confirmLabel?: string;
-  cancelLabel?: string;
+  /** null hides the cancel button (for info / success notices) */
+  cancelLabel?: string | null;
   danger?: boolean;
   busy?: boolean;
   onConfirm: () => void;
@@ -65,18 +66,21 @@ export function PixelModal({
           <p className="font-sans text-base leading-relaxed text-txt">{message}</p>
 
           <div className="mt-6 flex flex-wrap justify-end gap-3">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onCancel}
-              className="pbtn bg-paper px-4 py-2 font-vt text-2xl text-txt disabled:opacity-50"
-            >
-              {cancelLabel}
-            </button>
+            {cancelLabel !== null && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onCancel}
+                className="pbtn bg-paper px-4 py-2 font-vt text-2xl text-txt disabled:opacity-50"
+              >
+                {cancelLabel}
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}
               onClick={onConfirm}
+              autoFocus={cancelLabel === null}
               className={`pbtn px-5 py-2 font-vt text-2xl text-white disabled:opacity-50 ${
                 danger ? 'bg-berry' : 'bg-amber'
               }`}

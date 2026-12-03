@@ -99,6 +99,7 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
   const [consText, setConsText] = useState('');
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<Post | null>(null);
@@ -361,7 +362,9 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
       selectPost(data);
       await loadAdminPosts(token);
       onPostsChanged();
-      setStatusMsg({ ok: true, text: `Đã lưu bài "${data.title}"!` });
+      setSavedNotice(
+        `Bài "${data.title}" đã được lưu${data.published ? ' và đang hiển thị công khai' : ' ở dạng bản nháp'}.`,
+      );
     } catch {
       setStatusMsg({ ok: false, text: 'Lỗi kết nối khi lưu bài viết.' });
     } finally {
@@ -1158,6 +1161,16 @@ export function AdminPage({ siteContent, onSiteContentChanged, onBack, onPostsCh
         busy={deleting}
         onConfirm={confirmPermanentDelete}
         onCancel={() => setPermanentDeleteTarget(null)}
+      />
+
+      <PixelModal
+        open={Boolean(savedNotice)}
+        title="✓ LƯU THÀNH CÔNG"
+        message={savedNotice ?? ''}
+        confirmLabel="OK"
+        cancelLabel={null}
+        onConfirm={() => setSavedNotice(null)}
+        onCancel={() => setSavedNotice(null)}
       />
     </main>
   );

@@ -5,6 +5,10 @@ export interface SiteContent {
   footer_bio: string;
   footer_signoff: string;
   contact_email: string;
+  social_facebook: string;
+  social_instagram: string;
+  social_youtube: string;
+  social_rss: string;
   about_title: string;
   about_subtitle: string;
   about_favorites: string;
@@ -18,6 +22,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     'Chào bạn, mình là Đại Dương. Blog này là nơi mình ghi lại cảm nhận thật sau mỗi ván chơi — không quảng cáo, không bán hàng, chỉ có xúc xắc, ảnh chụp và rất nhiều chuyện kể bên bàn.',
   footer_signoff: '— Hẹn gặp bạn ở ván tiếp theo ▸',
   contact_email: 'hello@daiduong.blog',
+  social_facebook: '',
+  social_instagram: '',
+  social_youtube: '',
+  social_rss: '',
   about_title: 'Về Đại Dương — Người giữ nhật ký bên bàn cờ',
   about_subtitle: 'Chút chuyện về mình, tủ game nhỏ và lý do căn phòng này ra đời.',
   about_favorites: 'Wingspan · Spirit Island · Brass: Birmingham · Cascadia',
