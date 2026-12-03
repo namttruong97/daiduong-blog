@@ -24,6 +24,11 @@ function resolveRoute(allPosts: Post[]): RouteState {
   if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
     return { kind: 'admin' };
   }
+  const pathPostMatch = window.location.pathname.match(/^\/post\/([^/]+)$/);
+  const pathSlug = pathPostMatch ? decodeURIComponent(pathPostMatch[1]) : '';
+  if (pathSlug && allPosts.some((p) => p.slug === pathSlug)) {
+    return { kind: 'post', slug: pathSlug };
+  }
   const slug = decodeURIComponent(window.location.hash.replace(/^#/, ''));
   if (slug && (allPosts.some((p) => p.slug === slug) || (isFromAdmin() && draftPreviewFor(slug)))) {
     return isFromAdmin() ? { kind: 'post', slug, from: 'admin' } : { kind: 'post', slug };
@@ -110,7 +115,11 @@ export default function App() {
   }, [allPosts]);
 
   const goHome = () => {
-    if (window.location.pathname === '/admin' || window.location.pathname === '/gioi-thieu') {
+    if (
+      window.location.pathname === '/admin' ||
+      window.location.pathname === '/gioi-thieu' ||
+      window.location.pathname.startsWith('/post/')
+    ) {
       history.pushState(null, '', '/');
     } else if (window.location.hash) {
       history.pushState(null, '', window.location.pathname + window.location.search);
