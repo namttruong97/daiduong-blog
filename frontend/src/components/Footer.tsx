@@ -72,7 +72,7 @@ export function Footer({ siteContent = DEFAULT_SITE_CONTENT }: { siteContent?: S
         <div className="border-t-[3px] border-dotted border-[#1e4363]">
           <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 sm:flex-row sm:px-6 lg:px-8">
             <p className="text-center font-vt text-xl text-[#8FB4CE] sm:text-left">
-              © 2026 <span className="font-px text-[9px] text-cream">Đại Dương Boardgame</span> · Viết bằng{' '}
+              © 2026 <span className="text-2xl font-bold text-gold">Đại Dương Boardgame</span> · Viết bằng{' '}
               <span className="text-berry">♥</span> và rất nhiều xúc xắc.
             </p>
             <p className="blink font-px text-[8px] text-gold">PRESS START TO CONTINUE</p>
